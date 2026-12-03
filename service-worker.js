@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "beemanager-v3";
+const CACHE_NAME = "beemanager-v4";
 
 const ARQUIVOS = [
     "./",
