@@ -37,11 +37,10 @@ const app = initializeApp(firebaseConfig);
 
 // AUTENTICAÇÃO
 
-console.time("Inicialização Firebase Auth");
+console.time("Auth State Ready");
 
-export const auth = initializeAuth(app, {
-    persistence: browserLocalPersistence,
-    popupRedirectResolver: browserPopupRedirectResolver
+auth.authStateReady().then(() => {
+    console.timeEnd("Auth State Ready");
 });
 
 console.timeEnd("Inicialização Firebase Auth");
