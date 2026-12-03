@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "beemanager-v2";
+const CACHE_NAME = "beemanager-v3";
 
 const ARQUIVOS = [
     "./",
@@ -58,37 +58,42 @@ self.addEventListener("fetch", (evento) => {
     const firebaseSDK =
         url.hostname === "www.gstatic.com" &&
         url.pathname.startsWith("/firebasejs/");
-if (firebaseSDK) {
-    evento.respondWith(
-        (async () => {
-            const cache = await caches.open(CACHE_NAME);
+    if (firebaseSDK) {
+        evento.respondWith(
+            (async () => {
+                const cache = await caches.open(CACHE_NAME);
 
-            // PRIMEIRO: procura no cache
-            const arquivoSalvo = await cache.match(evento.request);
+                // PRIMEIRO: procura no cache
+                const arquivoSalvo = await cache.match(
+                    evento.request,
+                    evento.request.mode === "navigate"
+                        ? { ignoreSearch: true }
+                        : {}
+                );
 
-            if (arquivoSalvo) {
-                return arquivoSalvo;
-            }
-
-            // SEGUNDO: tenta buscar na internet
-            try {
-                const resposta = await fetch(evento.request);
-
-                if (resposta.ok) {
-                    await cache.put(evento.request, resposta.clone());
+                if (arquivoSalvo) {
+                    return arquivoSalvo;
                 }
 
-                return resposta;
+                // SEGUNDO: tenta buscar na internet
+                try {
+                    const resposta = await fetch(evento.request);
 
-            } catch (erro) {
-                console.error("Firebase indisponível:", erro);
-                throw erro;
-            }
-        })()
-    );
+                    if (resposta.ok) {
+                        await cache.put(evento.request, resposta.clone());
+                    }
 
-    return;
-}
+                    return resposta;
+
+                } catch (erro) {
+                    console.error("Firebase indisponível:", erro);
+                    throw erro;
+                }
+            })()
+        );
+
+        return;
+    }
 
     // Não intercepta requisições externas ao BeeManager
     if (url.origin !== self.location.origin) {
