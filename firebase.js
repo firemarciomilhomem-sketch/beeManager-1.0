@@ -1,5 +1,4 @@
 
-
 import {
     initializeApp
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
@@ -7,6 +6,7 @@ import {
 import {
     initializeAuth,
     browserLocalPersistence,
+    browserPopupRedirectResolver,
     GoogleAuthProvider
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
@@ -36,10 +36,11 @@ const app = initializeApp(firebaseConfig);
 
 // AUTENTICAÇÃO
 
-console.time("Auth State Ready");
+console.time("Inicialização Firebase Auth");
 
-auth.authStateReady().then(() => {
-    console.timeEnd("Auth State Ready");
+export const auth = initializeAuth(app, {
+    persistence: browserLocalPersistence,
+    popupRedirectResolver: browserPopupRedirectResolver
 });
 
 console.timeEnd("Inicialização Firebase Auth");
@@ -55,6 +56,8 @@ export const googleProvider = new GoogleAuthProvider();
 
 // BANCO DE DADOS COM CACHE OFFLINE
 
-export const auth = initializeAuth(app, {
-    persistence: browserLocalPersistence
+export const db = initializeFirestore(app, {
+    localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager()
+    })
 });
