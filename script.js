@@ -57,6 +57,7 @@ function fecharModalExcluir() {
 // ATENÇÃO: A exclusão será migrada para o Firestore
 // na próxima etapa. Por enquanto, não testar esse botão.
 
+
 async function confirmarExclusao() {
     if (!apiarioParaExcluir || !usuarioAtual) return;
 
@@ -69,10 +70,19 @@ async function confirmarExclusao() {
             apiarioParaExcluir
         );
 
-        await deleteDoc(referencia);
+        // Inicia a exclusão sem esperar a confirmação do servidor
+        deleteDoc(referencia).catch((erro) => {
+            console.error("Erro ao sincronizar exclusão:", erro);
 
+            if (navigator.onLine) {
+                alert("Não foi possível sincronizar a exclusão com o servidor.");
+            }
+        });
+
+        // Fecha a janela imediatamente
         fecharModalExcluir();
 
+        // Atualiza a lista usando os dados locais
         await carregarApiarios(usuarioAtual.uid);
 
     } catch (erro) {
@@ -80,6 +90,7 @@ async function confirmarExclusao() {
         alert("Não foi possível excluir o apiário.");
     }
 }
+
 
 // =================================
 // ABRIR APIÁRIO
