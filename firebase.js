@@ -7,7 +7,6 @@ import {
 import {
     initializeAuth,
     browserLocalPersistence,
-    browserPopupRedirectResolver,
     GoogleAuthProvider
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
@@ -56,8 +55,6 @@ export const googleProvider = new GoogleAuthProvider();
 
 // BANCO DE DADOS COM CACHE OFFLINE
 
-export const db = initializeFirestore(app, {
-    localCache: persistentLocalCache({
-        tabManager: persistentMultipleTabManager()
-    })
+export const auth = initializeAuth(app, {
+    persistence: browserLocalPersistence
 });
