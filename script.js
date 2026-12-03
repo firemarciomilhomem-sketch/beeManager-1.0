@@ -59,6 +59,12 @@ function fecharModalExcluir() {
 
 
 async function confirmarExclusao() {
+
+    console.log("TESTE EXCLUSÃO:", {
+        apiarioParaExcluir,
+        usuarioAtual: !!usuarioAtual
+    });
+
     if (!apiarioParaExcluir || !usuarioAtual) return;
 
     try {
