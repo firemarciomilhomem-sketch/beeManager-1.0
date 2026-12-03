@@ -105,7 +105,10 @@ self.addEventListener("fetch", (evento) => {
         (async () => {
             const cache = await caches.open(CACHE_NAME);
 
-            const arquivoSalvo = await cache.match(evento.request);
+            const arquivoSalvo = await cache.match(
+                evento.request,
+                { ignoreSearch: true }
+            );
 
             if (arquivoSalvo) {
                 return arquivoSalvo;
