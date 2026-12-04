@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "beemanager-v4";
+const CACHE_NAME = "beemanager-v5";
 
 const ARQUIVOS = [
     "./",
@@ -20,111 +20,94 @@ const ARQUIVOS = [
     "./manifest.json"
 ];
 
-// Instalação: armazena os arquivos do aplicativo
+// Instalação: armazena os arquivos atualizados
 self.addEventListener("install", (evento) => {
     evento.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => {
-            return cache.addAll(ARQUIVOS);
-        })
+        caches.open(CACHE_NAME)
+            .then((cache) => cache.addAll(ARQUIVOS))
+            .then(() => self.skipWaiting())
     );
-
-    self.skipWaiting();
 });
 
 // Ativação: limpa caches antigos
 self.addEventListener("activate", (evento) => {
     evento.waitUntil(
-        caches.keys().then((nomes) => {
-            return Promise.all(
-                nomes
-                    .filter((nome) => nome !== CACHE_NAME)
-                    .map((nome) => caches.delete(nome))
-            );
-        })
+        caches.keys()
+            .then((nomes) => {
+                return Promise.all(
+                    nomes
+                        .filter((nome) => nome !== CACHE_NAME)
+                        .map((nome) => caches.delete(nome))
+                );
+            })
+            .then(() => self.clients.claim())
     );
-
-    self.clients.claim();
 });
-
-// Busca: utiliza arquivos armazenados quando necessário
-
 
 self.addEventListener("fetch", (evento) => {
     if (evento.request.method !== "GET") return;
 
     const url = new URL(evento.request.url);
 
-    // Armazena as bibliotecas do Firebase
+    // Firebase SDK: cache primeiro
     const firebaseSDK =
         url.hostname === "www.gstatic.com" &&
         url.pathname.startsWith("/firebasejs/");
+
     if (firebaseSDK) {
         evento.respondWith(
             (async () => {
                 const cache = await caches.open(CACHE_NAME);
 
-                // PRIMEIRO: procura no cache
-                const arquivoSalvo = await cache.match(
-                    evento.request,
-                    evento.request.mode === "navigate"
-                        ? { ignoreSearch: true }
-                        : {}
-                );
+                const arquivoSalvo = await cache.match(evento.request);
 
-                if (arquivoSalvo) {
-                    return arquivoSalvo;
+                if (arquivoSalvo) return arquivoSalvo;
+
+                const resposta = await fetch(evento.request);
+
+                if (resposta.ok) {
+                    await cache.put(evento.request, resposta.clone());
                 }
 
-                // SEGUNDO: tenta buscar na internet
-                try {
-                    const resposta = await fetch(evento.request);
-
-                    if (resposta.ok) {
-                        await cache.put(evento.request, resposta.clone());
-                    }
-
-                    return resposta;
-
-                } catch (erro) {
-                    console.error("Firebase indisponível:", erro);
-                    throw erro;
-                }
+                return resposta;
             })()
         );
 
         return;
     }
 
-    // Não intercepta requisições externas ao BeeManager
-    if (url.origin !== self.location.origin) {
-        return;
-    }
+    // Não intercepta arquivos externos
+    if (url.origin !== self.location.origin) return;
 
-    // Arquivos locais: cache primeiro
+    // Arquivos locais: internet primeiro, cache como alternativa
     evento.respondWith(
         (async () => {
             const cache = await caches.open(CACHE_NAME);
 
-            const arquivoSalvo = await cache.match(
-                evento.request,
-                { ignoreSearch: true }
-            );
-
-            if (arquivoSalvo) {
-                return arquivoSalvo;
-            }
-
             try {
-                return await fetch(evento.request);
+                const resposta = await fetch(evento.request);
+
+                if (resposta.ok) {
+                    await cache.put(
+                        evento.request,
+                        resposta.clone()
+                    );
+                }
+
+                return resposta;
 
             } catch (erro) {
-                // Se for uma página, tenta abrir o início do aplicativo
+                const arquivoSalvo = await cache.match(
+                    evento.request,
+                    { ignoreSearch: true }
+                );
+
+                if (arquivoSalvo) return arquivoSalvo;
+
                 if (evento.request.mode === "navigate") {
                     const paginaInicial = await cache.match("./index.html");
 
-                    if (paginaInicial) {
-                        return paginaInicial;
-                    }
+                    if (paginaInicial) return paginaInicial;
                 }
 
                 return new Response(

@@ -4,7 +4,6 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Detalhes do Apiário</title>
-
     <link rel="stylesheet" href="style.css" />
   </head>
 
@@ -36,20 +35,23 @@
         </div>
 
         <div class="card">
-          <h3>🚗 Visitas</h3>
+          <h3>🚗 Visitas realizadas</h3>
           <p id="totalVisitas">0</p>
         </div>
+
         <div class="card info-proxima-visita">
           <h3>📅 Próxima visita</h3>
-
           <p id="dataProximaVisita">Nenhuma visita agendada.</p>
         </div>
       </section>
 
       <section class="acoes">
         <button onclick="abrirModalCaixa()">➕ Nova Caixa</button>
-
         <button onclick="abrirModalVisita()">📅 Agendar Visita</button>
+        <button onclick="abrirModalRegistrarVisita()">
+          📝 Registrar Visita
+        </button>
+      
       </section>
 
       <section class="lista-apiarios">
@@ -59,7 +61,18 @@
           <p>Nenhuma caixa cadastrada.</p>
         </div>
       </section>
+
+      <!-- HISTÓRICO DE VISITAS -->
+      <section class="lista-apiarios">
+        <h2>📋 Histórico de Visitas</h2>
+
+        <div id="listaHistoricoVisitas">
+          <p>Nenhuma visita registrada.</p>
+        </div>
+      </section>
     </div>
+
+    <!-- MODAL NOVA CAIXA -->
     <div id="modalCaixa" class="modal escondido">
       <div class="card-formulario">
         <button type="button" class="fechar-modal" onclick="fecharModalCaixa()">
@@ -70,7 +83,6 @@
 
         <form id="formNovaCaixa">
           <label>Nome da Caixa</label>
-
           <input
             type="text"
             id="nomeCaixa"
@@ -79,7 +91,6 @@
           />
 
           <label>Melgueiras</label>
-
           <input type="number" id="melgueiras" value="0" min="0" />
 
           <label for="realeiras">Quantidade de realeiras:</label>
@@ -113,11 +124,10 @@
 
           <select id="statusCaixa">
             <option value="forte">Forte</option>
-
             <option value="media">Média</option>
-
             <option value="fraca">Fraca</option>
           </select>
+
           <label>Possui Alimentador?</label>
 
           <select id="alimentador">
@@ -142,6 +152,8 @@
         </form>
       </div>
     </div>
+
+    <!-- MODAL EXCLUIR CAIXA -->
     <div id="modalExcluirCaixa" class="modal escondido">
       <div class="card-confirmacao">
         <h3>Excluir Caixa</h3>
@@ -167,7 +179,6 @@
     </div>
 
     <!-- MODAL COLHEITA -->
-
     <div id="modalColheita" class="modal escondido">
       <div class="card-formulario">
         <h2>Registrar Colheita</h2>
@@ -208,26 +219,73 @@
       </div>
     </div>
 
-    <!-- MODAL AGENDAR VISITA -->
+    <!-- MODAL AGENDAR PRÓXIMA VISITA -->
     <div id="modalVisita" class="modal escondido">
-      <div class="modal-conteudo">
-        <h2>Agendar Visita</h2>
+      <div class="card-modal-visita">
+        <div class="cabecalho-modal-visita">
+          <h2>📅 Agendar Visita</h2>
+          <p>Defina quando será a próxima inspeção deste apiário.</p>
+        </div>
 
-        <form id="formVisita">
-          <label for="dataVisita"> Data da próxima visita: </label>
-
+        <form id="formVisita" class="form-visita">
+          <label for="dataVisita">Data da próxima visita:</label>
           <input type="date" id="dataVisita" required />
 
-          <div class="botoes-modal">
-            <button type="submit">Salvar agendamento</button>
+          <div class="acoes-modal-visita">
+            <button type="submit" class="btn-salvar-visita">
+              Salvar agendamento
+            </button>
 
-            <button type="button" onclick="fecharModalVisita()">
+            <button
+              type="button"
+              class="btn-cancelar-visita"
+              onclick="fecharModalVisita()"
+            >
               Cancelar
             </button>
           </div>
         </form>
       </div>
     </div>
+
+    <!-- MODAL REGISTRAR VISITA REALIZADA -->
+    <div id="modalRegistrarVisita" class="modal escondido">
+      <div class="card-modal-visita">
+        <div class="cabecalho-modal-visita">
+          <h2>📝 Registrar Visita</h2>
+          <p>Registre os detalhes da inspeção realizada.</p>
+        </div>
+
+        <form id="formRegistrarVisita" class="form-visita">
+          <label for="dataVisitaRealizada"> Data da visita realizada: </label>
+
+          <input type="date" id="dataVisitaRealizada" required />
+
+          <label for="observacoesVisita"> Observações da inspeção: </label>
+
+          <textarea
+            id="observacoesVisita"
+            rows="5"
+            placeholder="Ex: Caixas fortes, presença de realeiras, necessidade de alimentação..."
+          ></textarea>
+
+          <div class="acoes-modal-visita">
+            <button type="submit" class="btn-salvar-visita">
+              Registrar visita
+            </button>
+
+            <button
+              type="button"
+              class="btn-cancelar-visita"
+              onclick="fecharModalRegistrarVisita()"
+            >
+              Cancelar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <script type="module" src="apiario.js"></script>
     <script type="module" src="protecao.js"></script>
   </body>

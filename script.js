@@ -26,6 +26,79 @@ let promessaCacheAntecipado = null;
 let authSemUsuario = false;
 
 // =================================
+// DATAS
+// =================================
+
+function obterDataHoje() {
+  const hoje = new Date();
+
+  const ano = hoje.getFullYear();
+  const mes = String(hoje.getMonth() + 1).padStart(2, "0");
+  const dia = String(hoje.getDate()).padStart(2, "0");
+
+  return `${ano}-${mes}-${dia}`;
+}
+
+function formatarData(data) {
+  if (!data || !/^\d{4}-\d{2}-\d{2}$/.test(data)) {
+    return "Não registrada";
+  }
+
+  const [ano, mes, dia] = data.split("-");
+
+  return `${dia}/${mes}/${ano}`;
+}
+
+function calcularDiasAtraso(data) {
+  if (!data || !/^\d{4}-\d{2}-\d{2}$/.test(data)) {
+    return 0;
+  }
+
+  const [ano, mes, dia] = data.split("-").map(Number);
+
+  const dataAgendada = Date.UTC(ano, mes - 1, dia);
+
+  const [anoHoje, mesHoje, diaHoje] = obterDataHoje()
+    .split("-")
+    .map(Number);
+
+  const dataAtual = Date.UTC(anoHoje, mesHoje - 1, diaHoje);
+
+  return Math.floor(
+    (dataAtual - dataAgendada) / (1000 * 60 * 60 * 24)
+  );
+}
+
+// =================================
+// ÚLTIMA VISITA REALIZADA
+// =================================
+
+function obterUltimaVisita(apiario) {
+  if (
+    apiario.ultimaVisita &&
+    /^\d{4}-\d{2}-\d{2}$/.test(apiario.ultimaVisita)
+  ) {
+    return apiario.ultimaVisita;
+  }
+
+  if (!Array.isArray(apiario.visitas)) {
+    return null;
+  }
+
+  const datasValidas = apiario.visitas.filter(
+    (data) =>
+      typeof data === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(data)
+  );
+
+  if (datasValidas.length === 0) {
+    return null;
+  }
+
+  return datasValidas.sort().at(-1);
+}
+
+// =================================
 // FORMULÁRIO APIÁRIO
 // =================================
 
@@ -65,10 +138,6 @@ async function confirmarExclusao() {
     idExcluido
   );
 
-  // Guarda os dados para eventual recuperação
-  const listaAnterior = [...apiarios];
-
-  // Remove imediatamente da interface
   apiarios = apiarios.filter(
     (apiario) => apiario.id !== idExcluido
   );
@@ -76,7 +145,6 @@ async function confirmarExclusao() {
   atualizarPainel();
   fecharModalExcluir();
 
-  // Atualiza a cópia local
   try {
     localStorage.setItem(
       `beeManager_apiarios_${uid}`,
@@ -88,7 +156,6 @@ async function confirmarExclusao() {
 
   console.log("Apiário removido da interface:", idExcluido);
 
-  // Solicita a exclusão no Firestore
   deleteDoc(referencia)
     .then(() => {
       console.log("Apiário excluído e sincronizado com sucesso.");
@@ -96,9 +163,10 @@ async function confirmarExclusao() {
     .catch(async (erro) => {
       console.error("Erro ao sincronizar exclusão:", erro);
 
-      // Se falhar enquanto está online, recupera os dados
       if (navigator.onLine) {
-        alert("Não foi possível excluir o apiário. Verifique sua conexão e tente novamente.");
+        alert(
+          "Não foi possível excluir o apiário. Verifique sua conexão e tente novamente."
+        );
 
         await carregarApiarios(uid);
       }
@@ -119,7 +187,10 @@ function abrirApiario(id) {
 
 function atualizarCardApiarios() {
   const card = document.getElementById("totalApiarios");
-  if (card) card.textContent = apiarios.length;
+
+  if (card) {
+    card.textContent = apiarios.length;
+  }
 }
 
 function atualizarTotalCaixas() {
@@ -132,7 +203,10 @@ function atualizarTotalCaixas() {
   });
 
   const card = document.getElementById("totalCaixas");
-  if (card) card.textContent = totalCaixas;
+
+  if (card) {
+    card.textContent = totalCaixas;
+  }
 }
 
 // =================================
@@ -141,20 +215,32 @@ function atualizarTotalCaixas() {
 
 function renderizarApiarios() {
   const lista = document.getElementById("listaApiarios");
+
   if (!lista) return;
 
   lista.innerHTML = "";
 
   if (apiarios.length === 0) {
-    lista.innerHTML = `<p>Nenhum apiário cadastrado.</p>`;
+    lista.innerHTML = "<p>Nenhum apiário cadastrado.</p>";
+
     atualizarCardApiarios();
     return;
   }
 
+  const hoje = obterDataHoje();
+
   apiarios.forEach((apiario) => {
+    const atrasado =
+      apiario.proximaVisita &&
+      apiario.proximaVisita < hoje;
+
+    const diasAtraso = atrasado
+      ? calcularDiasAtraso(apiario.proximaVisita)
+      : 0;
+
     lista.innerHTML += `
       <div
-        class="item-apiario"
+        class="item-apiario ${atrasado ? "atrasado" : ""}"
         onclick="abrirApiario('${apiario.id}')">
 
         <button
@@ -165,7 +251,20 @@ function renderizarApiarios() {
 
         <h3>${apiario.nome}</h3>
 
-        <p>📍 ${apiario.endereco}</p>
+        <p>📍 ${apiario.endereco || "Endereço não informado"}</p>
+
+        ${
+          atrasado
+            ? `
+              <div class="aviso-apiario-atrasado">
+                ⚠️ Visita atrasada há ${diasAtraso} ${
+                  diasAtraso === 1 ? "dia" : "dias"
+                }
+              </div>
+            `
+            : ""
+        }
+
       </div>
     `;
   });
@@ -189,7 +288,7 @@ function atualizarPainel() {
 // =================================
 
 function atualizarProducaoTotal() {
-  let totais = {
+  const totais = {
     mel: 0,
     polen: 0,
     propolis: 0,
@@ -245,7 +344,9 @@ if (formulario) {
       nome,
       endereco,
       caixas: [],
+      visitas: [],
       ultimaVisita: null,
+      proximaVisita: null,
       intervaloInspecao: 30,
       dataCriacao: new Date().toISOString()
     };
@@ -260,20 +361,16 @@ if (formulario) {
 
       const referenciaNovoApiario = doc(referenciaApiarios);
 
-      const gravacao = setDoc(referenciaNovoApiario, novoApiario);
+      await setDoc(referenciaNovoApiario, novoApiario);
 
       formulario.reset();
       fecharFormulario();
 
       await carregarApiarios(usuario.uid);
 
-      gravacao.catch((erro) => {
-        console.error("Erro ao sincronizar apiário:", erro);
-      });
-
     } catch (erro) {
       console.error("Erro ao cadastrar apiário:", erro);
-      alert("Não foi possível iniciar o cadastro do apiário.");
+      alert("Não foi possível cadastrar o apiário.");
     }
   });
 }
@@ -283,17 +380,151 @@ if (formulario) {
 // =================================
 
 function atualizarVisitasAtrasadas() {
-  const hoje = new Date().toLocaleDateString("en-CA");
-  let totalAtrasadas = 0;
+  const hoje = obterDataHoje();
 
-  apiarios.forEach((apiario) => {
-    if (apiario.proximaVisita && apiario.proximaVisita < hoje) {
-      totalAtrasadas++;
-    }
-  });
+  const apiariosAtrasados = apiarios
+    .filter((apiario) => {
+      return (
+        apiario.proximaVisita &&
+        apiario.proximaVisita < hoje
+      );
+    })
+    .map((apiario) => ({
+      ...apiario,
+      diasAtraso: calcularDiasAtraso(apiario.proximaVisita),
+      ultimaVisitaRealizada: obterUltimaVisita(apiario)
+    }))
+    .sort((a, b) => b.diasAtraso - a.diasAtraso);
 
   const card = document.getElementById("totalVisitasAtrasadas");
-  if (card) card.textContent = totalAtrasadas;
+
+  if (card) {
+    card.textContent = apiariosAtrasados.length;
+  }
+
+  const lista = document.getElementById("listaVisitasAtrasadas");
+
+  if (!lista) return;
+
+  if (apiariosAtrasados.length === 0) {
+    lista.innerHTML = `
+      <p class="sem-visitas-atrasadas">
+        <span>🐝</span>
+        Nenhum apiário com visita atrasada.
+      </p>
+    `;
+
+    return;
+  }
+
+  lista.innerHTML = "";
+
+  apiariosAtrasados.forEach((apiario) => {
+    lista.innerHTML += `
+      <div class="item-visita-atrasada">
+
+        <h3>🐝 ${apiario.nome}</h3>
+
+        <p>
+          📍 ${apiario.endereco || "Endereço não informado"}
+        </p>
+
+        <p>
+          📝 Última visita realizada:
+          <strong>
+            ${formatarData(apiario.ultimaVisitaRealizada)}
+          </strong>
+        </p>
+
+        <p>
+          📅 Próxima visita agendada:
+          <strong>
+            ${formatarData(apiario.proximaVisita)}
+          </strong>
+        </p>
+
+        <div class="badge-atraso">
+          ⚠️ ${apiario.diasAtraso} ${
+            apiario.diasAtraso === 1 ? "dia de atraso" : "dias de atraso"
+          }
+        </div>
+
+        <button
+          class="btn-abrir-apiario"
+          onclick="abrirApiario('${apiario.id}')">
+          Abrir apiário
+        </button>
+
+      </div>
+    `;
+  });
+}
+
+// =================================
+// ABRIR E FECHAR MODAL DE ATRASOS
+// =================================
+
+function abrirModalVisitasAtrasadas() {
+  const modal = document.getElementById("modalVisitasAtrasadas");
+
+  if (modal) {
+    modal.classList.remove("escondido");
+  }
+
+  atualizarVisitasAtrasadas();
+}
+
+function fecharModalVisitasAtrasadas() {
+  const modal = document.getElementById("modalVisitasAtrasadas");
+
+  if (modal) {
+    modal.classList.add("escondido");
+  }
+}
+
+// =================================
+// CLIQUE NO CARD DE VISITAS ATRASADAS
+// =================================
+
+const cardVisitasAtrasadas = document.getElementById(
+  "cardVisitasAtrasadas"
+);
+
+if (cardVisitasAtrasadas) {
+  cardVisitasAtrasadas.addEventListener(
+    "click",
+    abrirModalVisitasAtrasadas
+  );
+
+  cardVisitasAtrasadas.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      abrirModalVisitasAtrasadas();
+    }
+  });
+}
+
+const fecharAtrasos = document.getElementById(
+  "fecharModalVisitasAtrasadas"
+);
+
+if (fecharAtrasos) {
+  fecharAtrasos.addEventListener(
+    "click",
+    fecharModalVisitasAtrasadas
+  );
+}
+
+const modalAtrasos = document.getElementById(
+  "modalVisitasAtrasadas"
+);
+
+if (modalAtrasos) {
+  modalAtrasos.addEventListener("click", (event) => {
+    if (event.target === modalAtrasos) {
+      fecharModalVisitasAtrasadas();
+    }
+  });
 }
 
 // =================================
@@ -329,7 +560,6 @@ async function carregarApiarios(uid) {
       ...documento.data()
     }));
 
-    // Guarda uma cópia rápida, separada por usuário.
     try {
       localStorage.setItem(
         `beeManager_apiarios_${uid}`,
@@ -376,6 +606,12 @@ function carregarCacheAntecipado() {
     if (authSemUsuario) return;
 
     apiarios = JSON.parse(dadosSalvos);
+
+    if (!Array.isArray(apiarios)) {
+      apiarios = [];
+      return;
+    }
+
     uidCacheCarregado = uidSalvo;
 
     atualizarPainel();
@@ -399,12 +635,13 @@ window.excluirApiario = excluirApiario;
 window.fecharModalExcluir = fecharModalExcluir;
 window.confirmarExclusao = confirmarExclusao;
 window.abrirApiario = abrirApiario;
+window.abrirModalVisitasAtrasadas = abrirModalVisitasAtrasadas;
+window.fecharModalVisitasAtrasadas = fecharModalVisitasAtrasadas;
 
 // =================================
 // INICIALIZAÇÃO COM FIREBASE
 // =================================
 
-// Começa a leitura do cache antes de aguardar a autenticação.
 carregarCacheAntecipado();
 
 onAuthStateChanged(auth, async (usuario) => {
@@ -412,6 +649,8 @@ onAuthStateChanged(auth, async (usuario) => {
     authSemUsuario = true;
     usuarioAtual = null;
     apiarios = [];
+    uidCacheCarregado = null;
+
     atualizarPainel();
     return;
   }
@@ -419,19 +658,15 @@ onAuthStateChanged(auth, async (usuario) => {
   usuarioAtual = usuario;
   authSemUsuario = false;
 
-  // Aguarda a tentativa antecipada de leitura do cache.
   if (promessaCacheAntecipado) {
     await promessaCacheAntecipado;
   }
 
-  // Se o cache antecipado pertence à conta confirmada,
-  // não precisamos fazer outra leitura quando estivermos offline.
   if (!navigator.onLine && uidCacheCarregado === usuario.uid) {
     console.log("Cache antecipado confirmado pela autenticação.");
     return;
   }
 
-  // Se a conta mudou, limpa os dados anteriores antes de carregar.
   if (uidCacheCarregado && uidCacheCarregado !== usuario.uid) {
     apiarios = [];
     atualizarPainel();

@@ -40,8 +40,6 @@
               produção.
             </p>
           </div>
-
-          
         </div>
 
         <!-- HEADER -->
@@ -82,12 +80,15 @@
             </div>
           </div>
 
-          <div class="card">
+          <div
+            class="card"
+            id="cardVisitasAtrasadas"
+            role="button"
+            tabindex="0"
+          >
             <h3>⚠️ Visitas Atrasadas</h3>
-
             <p id="totalVisitasAtrasadas">0</p>
-
-            <small>Necessitam atenção</small>
+            <small>Ver detalhes das Visitas!</small>
           </div>
         </section>
 
@@ -164,6 +165,27 @@
           <button class="btn-cancelar-excluir" onclick="fecharModalExcluir()">
             Cancelar
           </button>
+        </div>
+      </div>
+    </div>
+    <!-- MODAL VISITAS ATRASADAS -->
+    <div id="modalVisitasAtrasadas" class="modal escondido">
+      <div class="card-modal-visita">
+        <button
+          type="button"
+          class="fechar-modal"
+          id="fecharModalVisitasAtrasadas"
+        >
+          ✕
+        </button>
+
+        <div class="cabecalho-modal-visita">
+          <h2>⚠️ Visitas Atrasadas</h2>
+          <p>Apiários que precisam de uma nova inspeção.</p>
+        </div>
+
+        <div id="listaVisitasAtrasadas">
+          <p>Nenhum apiário com visita atrasada.</p>
         </div>
       </div>
     </div>

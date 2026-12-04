@@ -1,4 +1,3 @@
-
 import {
   doc,
   getDoc,
@@ -88,6 +87,7 @@ async function salvarApiario() {
     caixas: apiario.caixas,
     visitas: apiario.visitas,
     proximaVisita: apiario.proximaVisita,
+    ultimaVisita: apiario.ultimaVisita || null,
   });
 }
 
@@ -108,6 +108,16 @@ function exibirApiario(dados) {
 
   if (!apiario.proximaVisita) {
     apiario.proximaVisita = null;
+  }
+  if (!apiario.ultimaVisita) {
+    apiario.ultimaVisita = null;
+  }
+
+  // Atualiza o contador de visitas realizadas.
+  const totalVisitas = document.getElementById("totalVisitas");
+
+  if (totalVisitas) {
+    totalVisitas.textContent = apiario.visitas.length;
   }
 
   apiario.caixas.forEach((caixa) => {
@@ -143,6 +153,7 @@ function exibirApiario(dados) {
   document.getElementById("enderecoApiario").textContent = apiario.endereco;
 
   renderizarCaixas();
+  renderizarHistoricoVisitas();
   atualizarProducaoApiario();
   mostrarProximaVisita();
 }
@@ -159,9 +170,7 @@ function carregarApiarioAntecipado() {
   try {
     const chave = `beeManager_apiarios_${uidSalvo}`;
 
-    const dados = JSON.parse(
-      localStorage.getItem(chave) || "[]"
-    );
+    const dados = JSON.parse(localStorage.getItem(chave) || "[]");
 
     const encontrado = dados.find((item) => item.id === id);
 
@@ -175,7 +184,6 @@ function carregarApiarioAntecipado() {
     uidCacheCarregado = uidSalvo;
 
     console.log("Apiário exibido imediatamente pela cópia local!");
-
   } catch (erro) {
     console.error("Erro ao carregar apiário local:", erro);
   }
@@ -241,16 +249,16 @@ async function carregarApiario() {
     atualizarCopiaLocal();
 
     console.log("Apiário carregado com sucesso!");
-
   } catch (erro) {
     console.error("Erro ao carregar apiário:", erro);
 
     if (!navigator.onLine) {
-      alert("Não foi possível encontrar os dados deste apiário no dispositivo.");
+      alert(
+        "Não foi possível encontrar os dados deste apiário no dispositivo.",
+      );
     } else {
       alert("Não foi possível carregar os dados do apiário.");
     }
-
   } finally {
     console.timeEnd("Carregamento do apiário");
   }
@@ -380,6 +388,59 @@ function renderizarCaixas() {
 }
 
 // =================================
+// HISTÓRICO DE VISITAS
+// =================================
+
+function renderizarHistoricoVisitas() {
+  const lista = document.getElementById("listaHistoricoVisitas");
+
+  if (!lista || !apiario) return;
+
+  lista.innerHTML = "";
+
+  if (!Array.isArray(apiario.visitas) || apiario.visitas.length === 0) {
+    lista.innerHTML = "<p>Nenhuma visita registrada.</p>";
+    return;
+  }
+
+  const historico = apiario.visitas
+    .map((visita) => {
+      // Compatibilidade com registros antigos, que eram apenas datas.
+      if (typeof visita === "string") {
+        return {
+          data: visita,
+          observacoes: "Registro antigo, sem observações."
+        };
+      }
+
+      return {
+        data: visita.data,
+        observacoes: visita.observacoes || "Sem observações registradas."
+      };
+    })
+    .filter((visita) => visita.data)
+    .sort((a, b) => b.data.localeCompare(a.data));
+
+  historico.forEach((visita) => {
+    const item = document.createElement("div");
+    item.className = "item-historico-visita";
+
+    const titulo = document.createElement("h3");
+    titulo.textContent = `📅 ${new Date(
+      `${visita.data}T00:00:00`
+    ).toLocaleDateString("pt-BR")}`;
+
+    const observacoes = document.createElement("p");
+    observacoes.textContent = visita.observacoes;
+
+    item.appendChild(titulo);
+    item.appendChild(observacoes);
+
+    lista.appendChild(item);
+  });
+}
+
+// =================================
 // PRÓXIMA VISITA
 // =================================
 
@@ -390,7 +451,7 @@ function mostrarProximaVisita() {
 
   if (apiario.proximaVisita) {
     const dataFormatada = new Date(
-      `${apiario.proximaVisita}T00:00:00`
+      `${apiario.proximaVisita}T00:00:00`,
     ).toLocaleDateString("pt-BR");
 
     const agora = new Date();
@@ -441,7 +502,7 @@ if (formNovaCaixa) {
       caixaEditando.nome = document.getElementById("nomeCaixa").value;
 
       caixaEditando.melgueiras = Number(
-        document.getElementById("melgueiras").value
+        document.getElementById("melgueiras").value,
       );
 
       caixaEditando.realeiras =
@@ -450,11 +511,9 @@ if (formNovaCaixa) {
       caixaEditando.alimentador =
         document.getElementById("alimentador").value === "true";
 
-      caixaEditando.rainha =
-        document.getElementById("rainha").value === "true";
+      caixaEditando.rainha = document.getElementById("rainha").value === "true";
 
-      caixaEditando.status =
-        document.getElementById("statusCaixa").value;
+      caixaEditando.status = document.getElementById("statusCaixa").value;
 
       caixaEditando.produz = {
         mel: document.getElementById("prodMel").checked,
@@ -464,7 +523,6 @@ if (formNovaCaixa) {
       };
 
       caixaEditando = null;
-
     } else {
       const novaCaixa = {
         id: Date.now(),
@@ -512,14 +570,11 @@ if (formNovaCaixa) {
 // =================================
 
 function abrirModalColheita(idCaixa) {
-  caixaColheita = apiario?.caixas.find(
-    (caixa) => caixa.id === idCaixa
-  );
+  caixaColheita = apiario?.caixas.find((caixa) => caixa.id === idCaixa);
 
   if (!caixaColheita) return;
 
-  document.getElementById("nomeCaixaColheita").textContent =
-    caixaColheita.nome;
+  document.getElementById("nomeCaixaColheita").textContent = caixaColheita.nome;
 
   const produtoSelect = document.getElementById("produtoColheita");
 
@@ -554,9 +609,7 @@ function fecharModalColheita() {
 // =================================
 
 function abrirModalExcluirCaixa(idCaixa) {
-  caixaParaExcluir = apiario?.caixas.find(
-    (caixa) => caixa.id === idCaixa
-  );
+  caixaParaExcluir = apiario?.caixas.find((caixa) => caixa.id === idCaixa);
 
   if (!caixaParaExcluir) return;
 
@@ -576,9 +629,7 @@ function confirmarExclusaoCaixa() {
 
   const idExcluido = caixaParaExcluir.id;
 
-  apiario.caixas = apiario.caixas.filter(
-    (caixa) => caixa.id !== idExcluido
-  );
+  apiario.caixas = apiario.caixas.filter((caixa) => caixa.id !== idExcluido);
 
   fecharModalExcluirCaixa();
   renderizarCaixas();
@@ -602,7 +653,7 @@ if (formColheita) {
     const produto = document.getElementById("produtoColheita").value;
 
     const quantidade = Number(
-      document.getElementById("quantidadeColheita").value
+      document.getElementById("quantidadeColheita").value,
     );
 
     if (!caixaColheita || !produto || quantidade <= 0) return;
@@ -632,9 +683,7 @@ if (formColheita) {
 // =================================
 
 function editarCaixa(idCaixa) {
-  caixaEditando = apiario?.caixas.find(
-    (caixa) => caixa.id === idCaixa
-  );
+  caixaEditando = apiario?.caixas.find((caixa) => caixa.id === idCaixa);
 
   if (!caixaEditando) return;
 
@@ -645,8 +694,7 @@ function editarCaixa(idCaixa) {
   document.getElementById("alimentador").value =
     caixaEditando.alimentador.toString();
 
-  document.getElementById("rainha").value =
-    caixaEditando.rainha.toString();
+  document.getElementById("rainha").value = caixaEditando.rainha.toString();
 
   document.getElementById("statusCaixa").value = caixaEditando.status;
 
@@ -692,9 +740,7 @@ function listarProducao(caixa) {
     { nome: "Apitoxina", valor: producao.apitoxina, unidade: "g", divisor: 1 },
   ];
 
-  const registrados = produtos.filter(
-    (produto) => Number(produto.valor) > 0
-  );
+  const registrados = produtos.filter((produto) => Number(produto.valor) > 0);
 
   if (registrados.length === 0) {
     return "Nenhuma colheita registrada.";
@@ -719,8 +765,7 @@ if (produtoColheita) {
   produtoColheita.addEventListener("change", function () {
     const unidade = document.getElementById("unidadeColheita");
 
-    unidade.textContent =
-      produtoColheita.value === "mel" ? "Kg" : "g";
+    unidade.textContent = produtoColheita.value === "mel" ? "Kg" : "g";
   });
 }
 
@@ -758,6 +803,95 @@ if (formVisita) {
     });
   });
 }
+// =================================
+// MODAL REGISTRAR VISITA REALIZADA
+// =================================
+
+function obterDataHoje() {
+  const hoje = new Date();
+
+  const ano = hoje.getFullYear();
+  const mes = String(hoje.getMonth() + 1).padStart(2, "0");
+  const dia = String(hoje.getDate()).padStart(2, "0");
+
+  return `${ano}-${mes}-${dia}`;
+}
+
+function abrirModalRegistrarVisita() {
+  const campoData = document.getElementById("dataVisitaRealizada");
+
+  campoData.value = obterDataHoje();
+
+  document.getElementById("modalRegistrarVisita").classList.remove("escondido");
+}
+
+function fecharModalRegistrarVisita() {
+  document.getElementById("modalRegistrarVisita").classList.add("escondido");
+}
+
+const formRegistrarVisita = document.getElementById("formRegistrarVisita");
+
+if (formRegistrarVisita) {
+  formRegistrarVisita.addEventListener("submit", async function (event) {
+    event.preventDefault();
+
+    if (!apiario || !usuarioAtual) return;
+
+    const dataRealizada = document.getElementById(
+      "dataVisitaRealizada"
+    ).value;
+
+    const observacoes = document.getElementById(
+      "observacoesVisita"
+    ).value.trim();
+
+    if (!dataRealizada) return;
+
+    if (!Array.isArray(apiario.visitas)) {
+      apiario.visitas = [];
+    }
+
+    const novoRegistro = {
+      data: dataRealizada,
+      observacoes: observacoes
+    };
+
+    // Evita duplicar registros da mesma data.
+    const indiceExistente = apiario.visitas.findIndex((visita) => {
+      const data = typeof visita === "string"
+        ? visita
+        : visita.data;
+
+      return data === dataRealizada;
+    });
+
+    if (indiceExistente >= 0) {
+      apiario.visitas[indiceExistente] = novoRegistro;
+    } else {
+      apiario.visitas.push(novoRegistro);
+    }
+
+    apiario.ultimaVisita = dataRealizada;
+
+    document.getElementById("totalVisitas").textContent =
+      apiario.visitas.length;
+
+    renderizarHistoricoVisitas();
+
+    formRegistrarVisita.reset();
+
+    fecharModalRegistrarVisita();
+
+    // Atualiza o cache local e sincroniza com o Firebase.
+    try {
+      await salvarApiario();
+
+      console.log("Visita registrada com sucesso!");
+    } catch (erro) {
+      console.error("Erro ao sincronizar visita:", erro);
+    }
+  });
+}
 
 // =================================
 // FUNÇÕES DISPONÍVEIS NO HTML
@@ -773,6 +907,8 @@ window.confirmarExclusaoCaixa = confirmarExclusaoCaixa;
 window.editarCaixa = editarCaixa;
 window.abrirModalVisita = abrirModalVisita;
 window.fecharModalVisita = fecharModalVisita;
+window.abrirModalRegistrarVisita = abrirModalRegistrarVisita;
+window.fecharModalRegistrarVisita = fecharModalRegistrarVisita;
 
 // =================================
 // INICIALIZAÇÃO
@@ -784,10 +920,7 @@ carregarApiarioAntecipado();
 console.time("Autenticação Firebase");
 
 onAuthStateChanged(auth, async (usuario) => {
-  console.timeLog(
-    "Autenticação Firebase",
-    "Estado de autenticação recebido"
-  );
+  console.timeLog("Autenticação Firebase", "Estado de autenticação recebido");
 
   if (!usuario) {
     usuarioAtual = null;

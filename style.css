@@ -1230,3 +1230,106 @@ select{
 
     white-space: nowrap;
 }
+
+/* ================================
+   MODAIS DE VISITAS
+================================ */
+
+.card-modal-visita {
+    width: 100%;
+    max-width: 430px;
+    padding: 28px;
+    background: #fffaf0;
+    border: 1px solid #f1d58a;
+    border-radius: 18px;
+    box-shadow: 0 12px 35px rgba(0,0,0,.22);
+}
+
+.cabecalho-modal-visita {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.cabecalho-modal-visita h2 {
+    color: var(--marrom);
+    font-size: 23px;
+    margin-bottom: 8px;
+}
+
+.cabecalho-modal-visita p {
+    color: var(--marrom-claro);
+    font-size: 14px;
+}
+
+.form-visita {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.form-visita label {
+    color: var(--marrom);
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.form-visita input {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #d8c8a4;
+    border-radius: 9px;
+    background: white;
+    font-size: 16px;
+    margin-bottom: 12px;
+}
+
+.form-visita input:focus {
+    outline: none;
+    border-color: var(--mel-escuro);
+    box-shadow: 0 0 0 3px rgba(251,192,45,.2);
+}
+
+.acoes-modal-visita {
+    display: flex;
+    gap: 12px;
+    margin-top: 15px;
+}
+
+.acoes-modal-visita button {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-radius: 9px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.btn-salvar-visita {
+    background: var(--verde);
+    color: white;
+}
+
+.btn-salvar-visita:hover {
+    background: #388e3c;
+}
+
+.btn-cancelar-visita {
+    background: #e8e1d5;
+    color: var(--marrom);
+}
+
+.btn-cancelar-visita:hover {
+    background: #d8cfc0;
+}
+
+@media(max-width: 480px) {
+    .card-modal-visita {
+        padding: 22px;
+    }
+
+    .acoes-modal-visita {
+        flex-direction: column;
+    }
+}
