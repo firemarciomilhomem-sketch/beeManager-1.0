@@ -1,22 +1,16 @@
 
 import {
-    collection,
-    addDoc,
-    getDocs,
-    getDocsFromCache,
-    deleteDoc,
-    doc,
-    setDoc
+  collection,
+  getDocs,
+  getDocsFromCache,
+  deleteDoc,
+  doc,
+  setDoc
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
-import {
-  onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
-import {
-  auth,
-  db
-} from "./firebase.js";
+import { auth, db } from "./firebase.js";
 
 // =================================
 // VARIÁVEIS
@@ -25,6 +19,11 @@ import {
 let apiarios = [];
 let apiarioParaExcluir = null;
 let usuarioAtual = null;
+
+const CHAVE_UID = "beeManager_uid";
+let uidCacheCarregado = null;
+let promessaCacheAntecipado = null;
+let authSemUsuario = false;
 
 // =================================
 // FORMULÁRIO APIÁRIO
@@ -44,59 +43,67 @@ function fecharFormulario() {
 
 function excluirApiario(id) {
   apiarioParaExcluir = id;
-
   document.getElementById("modalExcluir").classList.remove("escondido");
 }
 
 function fecharModalExcluir() {
   apiarioParaExcluir = null;
-
   document.getElementById("modalExcluir").classList.add("escondido");
 }
 
-// ATENÇÃO: A exclusão será migrada para o Firestore
-// na próxima etapa. Por enquanto, não testar esse botão.
-
-
 async function confirmarExclusao() {
+  if (!apiarioParaExcluir || !usuarioAtual) return;
 
-    console.log("TESTE EXCLUSÃO:", {
-        apiarioParaExcluir,
-        usuarioAtual: !!usuarioAtual
+  const idExcluido = apiarioParaExcluir;
+  const uid = usuarioAtual.uid;
+
+  const referencia = doc(
+    db,
+    "usuarios",
+    uid,
+    "apiarios",
+    idExcluido
+  );
+
+  // Guarda os dados para eventual recuperação
+  const listaAnterior = [...apiarios];
+
+  // Remove imediatamente da interface
+  apiarios = apiarios.filter(
+    (apiario) => apiario.id !== idExcluido
+  );
+
+  atualizarPainel();
+  fecharModalExcluir();
+
+  // Atualiza a cópia local
+  try {
+    localStorage.setItem(
+      `beeManager_apiarios_${uid}`,
+      JSON.stringify(apiarios)
+    );
+  } catch (erro) {
+    console.warn("Erro ao atualizar cópia local:", erro);
+  }
+
+  console.log("Apiário removido da interface:", idExcluido);
+
+  // Solicita a exclusão no Firestore
+  deleteDoc(referencia)
+    .then(() => {
+      console.log("Apiário excluído e sincronizado com sucesso.");
+    })
+    .catch(async (erro) => {
+      console.error("Erro ao sincronizar exclusão:", erro);
+
+      // Se falhar enquanto está online, recupera os dados
+      if (navigator.onLine) {
+        alert("Não foi possível excluir o apiário. Verifique sua conexão e tente novamente.");
+
+        await carregarApiarios(uid);
+      }
     });
-
-    if (!apiarioParaExcluir || !usuarioAtual) return;
-
-    try {
-        const referencia = doc(
-            db,
-            "usuarios",
-            usuarioAtual.uid,
-            "apiarios",
-            apiarioParaExcluir
-        );
-
-        // Inicia a exclusão sem esperar a confirmação do servidor
-        deleteDoc(referencia).catch((erro) => {
-            console.error("Erro ao sincronizar exclusão:", erro);
-
-            if (navigator.onLine) {
-                alert("Não foi possível sincronizar a exclusão com o servidor.");
-            }
-        });
-
-        // Fecha a janela imediatamente
-        fecharModalExcluir();
-
-        // Atualiza a lista usando os dados locais
-        await carregarApiarios(usuarioAtual.uid);
-
-    } catch (erro) {
-        console.error("Erro ao excluir apiário:", erro);
-        alert("Não foi possível excluir o apiário.");
-    }
 }
-
 
 // =================================
 // ABRIR APIÁRIO
@@ -107,15 +114,12 @@ function abrirApiario(id) {
 }
 
 // =================================
-// CONTADOR DE APIÁRIOS
+// CONTADORES
 // =================================
 
 function atualizarCardApiarios() {
   const card = document.getElementById("totalApiarios");
-
-  if (card) {
-    card.textContent = apiarios.length;
-  }
+  if (card) card.textContent = apiarios.length;
 }
 
 function atualizarTotalCaixas() {
@@ -128,10 +132,7 @@ function atualizarTotalCaixas() {
   });
 
   const card = document.getElementById("totalCaixas");
-
-  if (card) {
-    card.textContent = totalCaixas;
-  }
+  if (card) card.textContent = totalCaixas;
 }
 
 // =================================
@@ -140,16 +141,12 @@ function atualizarTotalCaixas() {
 
 function renderizarApiarios() {
   const lista = document.getElementById("listaApiarios");
-
   if (!lista) return;
 
   lista.innerHTML = "";
 
   if (apiarios.length === 0) {
-    lista.innerHTML = `
-      <p>Nenhum apiário cadastrado.</p>
-    `;
-
+    lista.innerHTML = `<p>Nenhum apiário cadastrado.</p>`;
     atualizarCardApiarios();
     return;
   }
@@ -163,22 +160,28 @@ function renderizarApiarios() {
         <button
           class="btn-excluir"
           onclick="event.stopPropagation(); excluirApiario('${apiario.id}')">
-
           ✖
-
         </button>
 
         <h3>${apiario.nome}</h3>
 
-        <p>
-          📍 ${apiario.endereco}
-        </p>
-
+        <p>📍 ${apiario.endereco}</p>
       </div>
     `;
   });
 
   atualizarCardApiarios();
+}
+
+// =================================
+// ATUALIZAR PAINEL
+// =================================
+
+function atualizarPainel() {
+  renderizarApiarios();
+  atualizarProducaoTotal();
+  atualizarVisitasAtrasadas();
+  atualizarTotalCaixas();
 }
 
 // =================================
@@ -190,13 +193,11 @@ function atualizarProducaoTotal() {
     mel: 0,
     polen: 0,
     propolis: 0,
-    apitoxina: 0,
+    apitoxina: 0
   };
 
   apiarios.forEach((apiario) => {
-    if (!Array.isArray(apiario.caixas)) {
-      return;
-    }
+    if (!Array.isArray(apiario.caixas)) return;
 
     apiario.caixas.forEach((caixa) => {
       const producao = caixa.producao || {};
@@ -224,7 +225,6 @@ function atualizarProducaoTotal() {
 // SALVAR NOVO APIÁRIO
 // =================================
 
-
 const formulario = document.getElementById("novoApiario");
 
 if (formulario) {
@@ -242,12 +242,12 @@ if (formulario) {
     const endereco = document.getElementById("endereco").value.trim();
 
     const novoApiario = {
-      nome: nome,
-      endereco: endereco,
+      nome,
+      endereco,
       caixas: [],
       ultimaVisita: null,
       intervaloInspecao: 30,
-      dataCriacao: new Date().toISOString(),
+      dataCriacao: new Date().toISOString()
     };
 
     try {
@@ -258,22 +258,15 @@ if (formulario) {
         "apiarios"
       );
 
-      // Gera um ID imediatamente, sem esperar o servidor
       const referenciaNovoApiario = doc(referenciaApiarios);
 
-      // Inicia a gravação no Firestore
-      const gravacao = setDoc(
-        referenciaNovoApiario,
-        novoApiario
-      );
+      const gravacao = setDoc(referenciaNovoApiario, novoApiario);
 
-      // Atualiza a interface imediatamente
       formulario.reset();
       fecharFormulario();
 
       await carregarApiarios(usuario.uid);
 
-      // Acompanha a confirmação sem bloquear a interface
       gravacao.catch((erro) => {
         console.error("Erro ao sincronizar apiário:", erro);
       });
@@ -285,14 +278,12 @@ if (formulario) {
   });
 }
 
-
 // =================================
-// CONTADOR DE VISITAS ATRASADAS
+// VISITAS ATRASADAS
 // =================================
 
 function atualizarVisitasAtrasadas() {
   const hoje = new Date().toLocaleDateString("en-CA");
-
   let totalAtrasadas = 0;
 
   apiarios.forEach((apiario) => {
@@ -302,18 +293,16 @@ function atualizarVisitasAtrasadas() {
   });
 
   const card = document.getElementById("totalVisitasAtrasadas");
-
-  if (card) {
-    card.textContent = totalAtrasadas;
-  }
+  if (card) card.textContent = totalAtrasadas;
 }
 
 // =================================
-// BUSCAR APIÁRIOS DO FIRESTORE
+// CARREGAR APIÁRIOS DO FIRESTORE
 // =================================
 
-
 async function carregarApiarios(uid) {
+  console.time("TEMPO TOTAL carregarApiarios");
+
   try {
     const referenciaApiarios = collection(
       db,
@@ -326,18 +315,12 @@ async function carregarApiarios(uid) {
 
     if (navigator.onLine) {
       try {
-        // Com internet: busca os dados atualizados
         consulta = await getDocs(referenciaApiarios);
-
       } catch (erroOnline) {
-        console.warn("Falha na consulta online. Tentando o cache...", erroOnline);
-
-        // Se falhar: tenta os dados armazenados localmente
+        console.warn("Falha online. Tentando cache...", erroOnline);
         consulta = await getDocsFromCache(referenciaApiarios);
       }
-
     } else {
-      // Sem internet: consulta diretamente o cache local
       consulta = await getDocsFromCache(referenciaApiarios);
     }
 
@@ -346,22 +329,65 @@ async function carregarApiarios(uid) {
       ...documento.data()
     }));
 
-    renderizarApiarios();
-    atualizarProducaoTotal();
-    atualizarVisitasAtrasadas();
-    atualizarTotalCaixas();
+    // Guarda uma cópia rápida, separada por usuário.
+    try {
+      localStorage.setItem(
+        `beeManager_apiarios_${uid}`,
+        JSON.stringify(apiarios)
+      );
+    } catch (erro) {
+      console.warn("Não foi possível salvar a cópia local:", erro);
+    }
+
+    uidCacheCarregado = uid;
+    atualizarPainel();
 
     console.log("Apiários carregados:", apiarios.length);
 
   } catch (erro) {
     console.error("Erro ao carregar apiários:", erro);
 
-    alert(
-      "Não foi possível carregar os apiários. Verifique sua conexão ou se os dados estão armazenados no dispositivo."
-    );
+  } finally {
+    console.timeEnd("TEMPO TOTAL carregarApiarios");
   }
 }
 
+// =================================
+// CARREGAMENTO ANTECIPADO DO CACHE
+// =================================
+
+function carregarCacheAntecipado() {
+  const uidSalvo = localStorage.getItem(CHAVE_UID);
+
+  if (!uidSalvo) return;
+
+  console.time("CACHE LOCAL ANTECIPADO");
+
+  try {
+    const dadosSalvos = localStorage.getItem(
+      `beeManager_apiarios_${uidSalvo}`
+    );
+
+    if (!dadosSalvos) {
+      console.log("Ainda não existe cópia local dos apiários.");
+      return;
+    }
+
+    if (authSemUsuario) return;
+
+    apiarios = JSON.parse(dadosSalvos);
+    uidCacheCarregado = uidSalvo;
+
+    atualizarPainel();
+
+    console.timeEnd("CACHE LOCAL ANTECIPADO");
+
+    console.log("Apiários exibidos pelo localStorage:", apiarios.length);
+
+  } catch (erro) {
+    console.error("Erro ao ler cópia local:", erro);
+  }
+}
 
 // =================================
 // FUNÇÕES DISPONÍVEIS NO HTML
@@ -378,34 +404,57 @@ window.abrirApiario = abrirApiario;
 // INICIALIZAÇÃO COM FIREBASE
 // =================================
 
-onAuthStateChanged(auth, (usuario) => {
+// Começa a leitura do cache antes de aguardar a autenticação.
+carregarCacheAntecipado();
+
+onAuthStateChanged(auth, async (usuario) => {
   if (!usuario) {
+    authSemUsuario = true;
     usuarioAtual = null;
     apiarios = [];
+    atualizarPainel();
     return;
   }
 
   usuarioAtual = usuario;
+  authSemUsuario = false;
 
-  carregarApiarios(usuario.uid);
+  // Aguarda a tentativa antecipada de leitura do cache.
+  if (promessaCacheAntecipado) {
+    await promessaCacheAntecipado;
+  }
+
+  // Se o cache antecipado pertence à conta confirmada,
+  // não precisamos fazer outra leitura quando estivermos offline.
+  if (!navigator.onLine && uidCacheCarregado === usuario.uid) {
+    console.log("Cache antecipado confirmado pela autenticação.");
+    return;
+  }
+
+  // Se a conta mudou, limpa os dados anteriores antes de carregar.
+  if (uidCacheCarregado && uidCacheCarregado !== usuario.uid) {
+    apiarios = [];
+    atualizarPainel();
+  }
+
+  await carregarApiarios(usuario.uid);
 });
-
 
 // =================================
 // SERVICE WORKER - PWA
 // =================================
 
 if ("serviceWorker" in navigator) {
-    window.addEventListener("load", async () => {
-        try {
-            const registro = await navigator.serviceWorker.register(
-                "./service-worker.js"
-            );
+  window.addEventListener("load", async () => {
+    try {
+      const registro = await navigator.serviceWorker.register(
+        "./service-worker.js"
+      );
 
-            console.log("BeeManager offline ativado!", registro);
+      console.log("BeeManager offline ativado!", registro);
 
-        } catch (erro) {
-            console.error("Erro ao registrar Service Worker:", erro);
-        }
-    });
+    } catch (erro) {
+      console.error("Erro ao registrar Service Worker:", erro);
+    }
+  });
 }

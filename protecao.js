@@ -5,33 +5,25 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
 import { auth } from "./firebase.js";
-
 import { registrarUsuario } from "./usuario.js";
 
-// ============================
-// PROTEGER AS PÁGINAS
-// ============================
-
-// MEDIR TEMPO ATÉ A AUTENTICAÇÃO
+const CHAVE_UID = "beeManager_uid";
 
 console.time("Tempo até autenticação");
 
-onAuthStateChanged(auth, async (usuario) => {
-
+onAuthStateChanged(auth, (usuario) => {
   console.timeEnd("Tempo até autenticação");
-
-  // VERIFICAR AUTENTICAÇÃO
 
   if (!usuario) {
     window.location.replace("login.html");
     return;
   }
 
-  // REGISTRAR OU ATUALIZAR USUÁRIO NO FIRESTORE
+  // Guardar somente o UID da última conta autenticada
+  localStorage.setItem(CHAVE_UID, usuario.uid);
 
+  // Registrar usuário em segundo plano
   console.time("Registro do usuário");
-
-  // SINCRONIZAR USUÁRIO EM SEGUNDO PLANO
 
   registrarUsuario(usuario)
     .then(() => {
@@ -43,27 +35,25 @@ onAuthStateChanged(auth, async (usuario) => {
       console.error("Erro ao registrar usuário:", erro);
     });
 
-  // EXIBIR NOME NO DASHBOARD
-
+  // Exibir nome
   const mensagemUsuario = document.getElementById("mensagemUsuario");
 
   if (mensagemUsuario) {
     const nome = usuario.displayName || usuario.email;
-
     mensagemUsuario.textContent = `🐝 Bem-vindo, ${nome}! É bom ter você por aqui.`;
   }
 });
 
-// ============================
-// BOTÃO SAIR
-// ============================
-
+// Botão sair
 const btnSair = document.querySelector(".btn-sair");
 
 if (btnSair) {
   btnSair.addEventListener("click", async () => {
     try {
       await signOut(auth);
+
+      localStorage.removeItem(CHAVE_UID);
+
       window.location.replace("login.html");
     } catch (erro) {
       console.error("Erro ao sair:", erro);

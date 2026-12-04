@@ -6,7 +6,6 @@ import {
 import {
     initializeAuth,
     browserLocalPersistence,
-    browserPopupRedirectResolver,
     GoogleAuthProvider
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
@@ -34,13 +33,12 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 
 
-// AUTENTICAÇÃO
+// AUTENTICAÇÃO SEM CARREGAR O RESOLVER DO GOOGLE
 
 console.time("Inicialização Firebase Auth");
 
 export const auth = initializeAuth(app, {
-    persistence: browserLocalPersistence,
-    popupRedirectResolver: browserPopupRedirectResolver
+    persistence: browserLocalPersistence
 });
 
 console.timeEnd("Inicialização Firebase Auth");
@@ -48,11 +46,17 @@ console.timeEnd("Inicialização Firebase Auth");
 console.time("Verificação da persistência");
 
 auth.authStateReady().then(() => {
+
     console.timeEnd("Verificação da persistência");
+
+    console.log("Autenticação restaurada!");
+    console.log("Usuário reconhecido:", auth.currentUser?.uid);
+    console.log("Navegador está online?", navigator.onLine);
+
 });
 
-
 export const googleProvider = new GoogleAuthProvider();
+
 
 // BANCO DE DADOS COM CACHE OFFLINE
 

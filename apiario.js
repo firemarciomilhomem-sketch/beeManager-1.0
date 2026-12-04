@@ -1,3 +1,4 @@
+
 import {
   doc,
   getDoc,
@@ -16,8 +17,11 @@ import { auth, db } from "./firebase.js";
 const params = new URLSearchParams(window.location.search);
 const id = params.get("id");
 
+const CHAVE_UID = "beeManager_uid";
+
 let usuarioAtual = null;
 let apiario = null;
+let uidCacheCarregado = null;
 
 let caixaParaExcluir = null;
 let caixaEditando = null;
@@ -30,11 +34,45 @@ const dataVisita = document.getElementById("dataVisita");
 // =================================
 
 function referenciaApiario() {
+  if (!usuarioAtual) {
+    throw new Error("Usuário não autenticado.");
+  }
+
   return doc(db, "usuarios", usuarioAtual.uid, "apiarios", id);
 }
 
 // =================================
-// SALVAR ALTERAÇÕES NO FIRESTORE
+// ATUALIZAR CÓPIA LOCAL
+// =================================
+
+function atualizarCopiaLocal() {
+  if (!usuarioAtual || !apiario) return;
+
+  const chave = `beeManager_apiarios_${usuarioAtual.uid}`;
+
+  try {
+    const armazenados = localStorage.getItem(chave);
+
+    if (!armazenados) return;
+
+    const dados = JSON.parse(armazenados);
+
+    if (!Array.isArray(dados)) return;
+
+    const indice = dados.findIndex((item) => item.id === apiario.id);
+
+    if (indice >= 0) {
+      dados[indice] = apiario;
+
+      localStorage.setItem(chave, JSON.stringify(dados));
+    }
+  } catch (erro) {
+    console.warn("Erro ao atualizar cópia local:", erro);
+  }
+}
+
+// =================================
+// SALVAR ALTERAÇÕES
 // =================================
 
 async function salvarApiario() {
@@ -42,6 +80,10 @@ async function salvarApiario() {
     throw new Error("Apiário ou usuário não disponível.");
   }
 
+  // Atualiza os dados locais imediatamente.
+  atualizarCopiaLocal();
+
+  // Sincroniza com o Firestore.
   await updateDoc(referenciaApiario(), {
     caixas: apiario.caixas,
     visitas: apiario.visitas,
@@ -50,7 +92,112 @@ async function salvarApiario() {
 }
 
 // =================================
-// CARREGAR APIÁRIO
+// PREPARAR E EXIBIR APIÁRIO
+// =================================
+
+function exibirApiario(dados) {
+  apiario = dados;
+
+  if (!Array.isArray(apiario.caixas)) {
+    apiario.caixas = [];
+  }
+
+  if (!Array.isArray(apiario.visitas)) {
+    apiario.visitas = [];
+  }
+
+  if (!apiario.proximaVisita) {
+    apiario.proximaVisita = null;
+  }
+
+  apiario.caixas.forEach((caixa) => {
+    if (
+      !caixa.producao ||
+      typeof caixa.producao !== "object" ||
+      Array.isArray(caixa.producao)
+    ) {
+      caixa.producao = {
+        mel: 0,
+        polen: 0,
+        propolis: 0,
+        apitoxina: 0,
+      };
+    } else {
+      caixa.producao.mel = Number(caixa.producao.mel) || 0;
+      caixa.producao.polen = Number(caixa.producao.polen) || 0;
+      caixa.producao.propolis = Number(caixa.producao.propolis) || 0;
+      caixa.producao.apitoxina = Number(caixa.producao.apitoxina) || 0;
+    }
+
+    if (!caixa.produz) {
+      caixa.produz = {
+        mel: false,
+        propolis: false,
+        polen: false,
+        apitoxina: false,
+      };
+    }
+  });
+
+  document.getElementById("nomeApiario").textContent = apiario.nome;
+  document.getElementById("enderecoApiario").textContent = apiario.endereco;
+
+  renderizarCaixas();
+  atualizarProducaoApiario();
+  mostrarProximaVisita();
+}
+
+// =================================
+// CARREGAMENTO ANTECIPADO LOCAL
+// =================================
+
+function carregarApiarioAntecipado() {
+  const uidSalvo = localStorage.getItem(CHAVE_UID);
+
+  if (!uidSalvo || !id) return;
+
+  try {
+    const chave = `beeManager_apiarios_${uidSalvo}`;
+
+    const dados = JSON.parse(
+      localStorage.getItem(chave) || "[]"
+    );
+
+    const encontrado = dados.find((item) => item.id === id);
+
+    if (!encontrado) {
+      console.log("Apiário não encontrado na cópia local.");
+      return;
+    }
+
+    exibirApiario(encontrado);
+
+    uidCacheCarregado = uidSalvo;
+
+    console.log("Apiário exibido imediatamente pela cópia local!");
+
+  } catch (erro) {
+    console.error("Erro ao carregar apiário local:", erro);
+  }
+}
+
+// =================================
+// LIMPAR DADOS DA TELA
+// =================================
+
+function limparApiarioTela() {
+  apiario = null;
+
+  document.getElementById("nomeApiario").textContent = "";
+  document.getElementById("enderecoApiario").textContent = "";
+  document.getElementById("listaCaixas").innerHTML = "";
+  document.getElementById("totalCaixas").textContent = "0";
+  document.getElementById("totalMel").textContent = "0 Kg";
+  document.getElementById("dataProximaVisita").textContent = "";
+}
+
+// =================================
+// CARREGAR APIÁRIO DO FIRESTORE
 // =================================
 
 async function carregarApiario() {
@@ -64,19 +211,19 @@ async function carregarApiario() {
     }
 
     const referencia = referenciaApiario();
+
     let resultado;
 
-    // Sem internet: consulta diretamente o cache
-    if (!navigator.onLine) {
-      console.log("Carregando apiário pelo cache...");
-
-      resultado = await getDocFromCache(referencia);
+    if (navigator.onLine) {
+      try {
+        resultado = await getDoc(referencia);
+      } catch (erroOnline) {
+        console.warn("Falha online. Tentando cache...", erroOnline);
+        resultado = await getDocFromCache(referencia);
+      }
     } else {
-      // Com internet: consulta normalmente
-      resultado = await getDoc(referencia);
+      resultado = await getDocFromCache(referencia);
     }
-
-    console.timeLog("Carregamento do apiário", "Documento obtido");
 
     if (!resultado.exists()) {
       alert("Apiário não encontrado.");
@@ -84,75 +231,26 @@ async function carregarApiario() {
       return;
     }
 
-    apiario = {
+    exibirApiario({
       id: resultado.id,
       ...resultado.data(),
-    };
-
-    // Garantir estrutura dos dados
-    if (!Array.isArray(apiario.caixas)) {
-      apiario.caixas = [];
-    }
-
-    if (!Array.isArray(apiario.visitas)) {
-      apiario.visitas = [];
-    }
-
-    if (!apiario.proximaVisita) {
-      apiario.proximaVisita = null;
-    }
-
-    apiario.caixas.forEach((caixa) => {
-      if (
-        !caixa.producao ||
-        typeof caixa.producao !== "object" ||
-        Array.isArray(caixa.producao)
-      ) {
-        caixa.producao = {
-          mel: 0,
-          polen: 0,
-          propolis: 0,
-          apitoxina: 0,
-        };
-      } else {
-        caixa.producao.mel = Number(caixa.producao.mel) || 0;
-        caixa.producao.polen = Number(caixa.producao.polen) || 0;
-        caixa.producao.propolis = Number(caixa.producao.propolis) || 0;
-        caixa.producao.apitoxina = Number(caixa.producao.apitoxina) || 0;
-      }
-
-      if (!caixa.produz) {
-        caixa.produz = {
-          mel: false,
-          propolis: false,
-          polen: false,
-          apitoxina: false,
-        };
-      }
     });
 
-    // Exibir dados do apiário
-    document.getElementById("nomeApiario").textContent = apiario.nome;
-    document.getElementById("enderecoApiario").textContent = apiario.endereco;
+    uidCacheCarregado = usuarioAtual.uid;
 
-    renderizarCaixas();
-
-    console.timeLog("Carregamento do apiário", "Caixas renderizadas");
-
-    atualizarProducaoApiario();
-    mostrarProximaVisita();
+    atualizarCopiaLocal();
 
     console.log("Apiário carregado com sucesso!");
+
   } catch (erro) {
     console.error("Erro ao carregar apiário:", erro);
 
     if (!navigator.onLine) {
-      alert(
-        "Não foi possível encontrar os dados deste apiário no cache. Conecte-se à internet e abra-o novamente para armazená-los.",
-      );
+      alert("Não foi possível encontrar os dados deste apiário no dispositivo.");
     } else {
       alert("Não foi possível carregar os dados do apiário.");
     }
+
   } finally {
     console.timeEnd("Carregamento do apiário");
   }
@@ -200,84 +298,84 @@ function renderizarCaixas() {
 
   apiario.caixas.forEach((caixa) => {
     lista.innerHTML += `
-            <div class="caixa">
+      <div class="caixa">
 
-                <div class="topo">
+        <div class="topo">
 
-                    <h2>${caixa.nome}</h2>
+          <h2>${caixa.nome}</h2>
 
-                    <div class="cabecalho-direita">
+          <div class="cabecalho-direita">
 
-                        <div class="acoes-caixa">
+            <div class="acoes-caixa">
 
-                            <button
-                                class="btn-colheita"
-                                onclick="abrirModalColheita(${caixa.id})">
-                                🍯
-                            </button>
+              <button
+                class="btn-colheita"
+                onclick="abrirModalColheita(${caixa.id})">
+                🍯
+              </button>
 
-                            <button
-                                class="btn-editar"
-                                onclick="editarCaixa(${caixa.id})">
-                                ✏️
-                            </button>
+              <button
+                class="btn-editar"
+                onclick="editarCaixa(${caixa.id})">
+                ✏️
+              </button>
 
-                            <button
-                                class="btn"
-                                onclick="abrirModalExcluirCaixa(${caixa.id})">
-                                ×
-                            </button>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-                <div class="linha-status">
-
-                    <p class="produzindo">
-                        🌿 Produzindo:
-                        ${textoProduz(caixa)}
-                    </p>
-
-                    <span class="status-caixa ${caixa.status}">
-                        Colmeia: ${textoStatus(caixa.status)}
-                    </span>
-
-                </div>
-
-                <div class="badges">
-
-                    <span class="info melgueira">
-                        📦 Melgueiras: ${caixa.melgueiras}
-                    </span>
-
-                    <span class="info alimentador">
-                        🥤 Alimentador:
-                        ${caixa.alimentador ? "Sim" : "Não"}
-                    </span>
-
-                    <span class="info realeiras">
-                        👑 Realeiras: ${caixa.realeiras || 0}
-                    </span>
-
-                    <span class="info realeira">
-                        👑 Rainha:
-                        ${caixa.rainha ? "Sim" : "Não"}
-                    </span>
-
-                    <div class="info producao">
-                        🍯 Produção:
-                        <div>
-                            ${listarProducao(caixa)}
-                        </div>
-                    </div>
-
-                </div>
+              <button
+                class="btn"
+                onclick="abrirModalExcluirCaixa(${caixa.id})">
+                ×
+              </button>
 
             </div>
-        `;
+
+          </div>
+
+        </div>
+
+        <div class="linha-status">
+
+          <p class="produzindo">
+            🌿 Produzindo:
+            ${textoProduz(caixa)}
+          </p>
+
+          <span class="status-caixa ${caixa.status}">
+            Colmeia: ${textoStatus(caixa.status)}
+          </span>
+
+        </div>
+
+        <div class="badges">
+
+          <span class="info melgueira">
+            📦 Melgueiras: ${caixa.melgueiras}
+          </span>
+
+          <span class="info alimentador">
+            🥤 Alimentador:
+            ${caixa.alimentador ? "Sim" : "Não"}
+          </span>
+
+          <span class="info realeiras">
+            👑 Realeiras: ${caixa.realeiras || 0}
+          </span>
+
+          <span class="info realeira">
+            👑 Rainha:
+            ${caixa.rainha ? "Sim" : "Não"}
+          </span>
+
+          <div class="info producao">
+            🍯 Produção:
+            <div>
+              ${listarProducao(caixa)}
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    `;
   });
 }
 
@@ -292,7 +390,7 @@ function mostrarProximaVisita() {
 
   if (apiario.proximaVisita) {
     const dataFormatada = new Date(
-      `${apiario.proximaVisita}T00:00:00`,
+      `${apiario.proximaVisita}T00:00:00`
     ).toLocaleDateString("pt-BR");
 
     const agora = new Date();
@@ -337,13 +435,13 @@ if (formNovaCaixa) {
   formNovaCaixa.addEventListener("submit", async function (event) {
     event.preventDefault();
 
-    if (!apiario) return;
+    if (!apiario || !usuarioAtual) return;
 
     if (caixaEditando) {
       caixaEditando.nome = document.getElementById("nomeCaixa").value;
 
       caixaEditando.melgueiras = Number(
-        document.getElementById("melgueiras").value,
+        document.getElementById("melgueiras").value
       );
 
       caixaEditando.realeiras =
@@ -352,9 +450,11 @@ if (formNovaCaixa) {
       caixaEditando.alimentador =
         document.getElementById("alimentador").value === "true";
 
-      caixaEditando.rainha = document.getElementById("rainha").value === "true";
+      caixaEditando.rainha =
+        document.getElementById("rainha").value === "true";
 
-      caixaEditando.status = document.getElementById("statusCaixa").value;
+      caixaEditando.status =
+        document.getElementById("statusCaixa").value;
 
       caixaEditando.produz = {
         mel: document.getElementById("prodMel").checked,
@@ -364,18 +464,14 @@ if (formNovaCaixa) {
       };
 
       caixaEditando = null;
+
     } else {
       const novaCaixa = {
         id: Date.now(),
-
         nome: document.getElementById("nomeCaixa").value,
-
         melgueiras: Number(document.getElementById("melgueiras").value),
-
         realeiras: Number(document.getElementById("realeiras").value) || 0,
-
         alimentador: document.getElementById("alimentador").value === "true",
-
         rainha: document.getElementById("rainha").value === "true",
 
         producao: {
@@ -386,7 +482,6 @@ if (formNovaCaixa) {
         },
 
         producaoEmGramas: true,
-
         status: document.getElementById("statusCaixa").value,
 
         produz: {
@@ -400,25 +495,15 @@ if (formNovaCaixa) {
       apiario.caixas.push(novaCaixa);
     }
 
-    try {
-      // Inicia a gravação sem bloquear a interface
-      const gravacao = salvarApiario();
+    formNovaCaixa.reset();
+    fecharModalCaixa();
 
-      // Atualiza a tela imediatamente
-      formNovaCaixa.reset();
-      fecharModalCaixa();
+    renderizarCaixas();
+    atualizarProducaoApiario();
 
-      renderizarCaixas();
-      atualizarProducaoApiario();
-
-      // Acompanha possíveis erros de sincronização
-      gravacao.catch((erro) => {
-        console.error("Erro ao sincronizar caixa:", erro);
-      });
-    } catch (erro) {
-      console.error("Erro ao salvar caixa:", erro);
-      alert("Não foi possível iniciar o salvamento da caixa.");
-    }
+    salvarApiario().catch((erro) => {
+      console.error("Erro ao sincronizar caixa:", erro);
+    });
   });
 }
 
@@ -427,11 +512,14 @@ if (formNovaCaixa) {
 // =================================
 
 function abrirModalColheita(idCaixa) {
-  caixaColheita = apiario.caixas.find((caixa) => caixa.id === idCaixa);
+  caixaColheita = apiario?.caixas.find(
+    (caixa) => caixa.id === idCaixa
+  );
 
   if (!caixaColheita) return;
 
-  document.getElementById("nomeCaixaColheita").textContent = caixaColheita.nome;
+  document.getElementById("nomeCaixaColheita").textContent =
+    caixaColheita.nome;
 
   const produtoSelect = document.getElementById("produtoColheita");
 
@@ -447,10 +535,8 @@ function abrirModalColheita(idCaixa) {
   produtos.forEach((produto) => {
     if (caixaColheita.produz?.[produto.chave]) {
       const opcao = document.createElement("option");
-
       opcao.value = produto.chave;
       opcao.textContent = produto.nome;
-
       produtoSelect.appendChild(opcao);
     }
   });
@@ -460,7 +546,6 @@ function abrirModalColheita(idCaixa) {
 
 function fecharModalColheita() {
   caixaColheita = null;
-
   document.getElementById("modalColheita").classList.add("escondido");
 }
 
@@ -469,7 +554,9 @@ function fecharModalColheita() {
 // =================================
 
 function abrirModalExcluirCaixa(idCaixa) {
-  caixaParaExcluir = apiario.caixas.find((caixa) => caixa.id === idCaixa);
+  caixaParaExcluir = apiario?.caixas.find(
+    (caixa) => caixa.id === idCaixa
+  );
 
   if (!caixaParaExcluir) return;
 
@@ -481,34 +568,25 @@ function abrirModalExcluirCaixa(idCaixa) {
 
 function fecharModalExcluirCaixa() {
   caixaParaExcluir = null;
-
   document.getElementById("modalExcluirCaixa").classList.add("escondido");
 }
 
 function confirmarExclusaoCaixa() {
-  if (!caixaParaExcluir || !apiario) return;
+  if (!caixaParaExcluir || !apiario || !usuarioAtual) return;
 
   const idExcluido = caixaParaExcluir.id;
 
-  apiario.caixas = apiario.caixas.filter((caixa) => caixa.id !== idExcluido);
+  apiario.caixas = apiario.caixas.filter(
+    (caixa) => caixa.id !== idExcluido
+  );
 
-  try {
-    const gravacao = salvarApiario();
+  fecharModalExcluirCaixa();
+  renderizarCaixas();
+  atualizarProducaoApiario();
 
-    // Atualiza a interface imediatamente
-    fecharModalExcluirCaixa();
-
-    renderizarCaixas();
-    atualizarProducaoApiario();
-
-    // Observa possíveis erros de sincronização
-    gravacao.catch((erro) => {
-      console.error("Erro ao sincronizar exclusão:", erro);
-    });
-  } catch (erro) {
-    console.error("Erro ao excluir caixa:", erro);
-    alert("Não foi possível iniciar a exclusão da caixa.");
-  }
+  salvarApiario().catch((erro) => {
+    console.error("Erro ao sincronizar exclusão:", erro);
+  });
 }
 
 // =================================
@@ -518,46 +596,34 @@ function confirmarExclusaoCaixa() {
 const formColheita = document.getElementById("formColheita");
 
 if (formColheita) {
-  formColheita.addEventListener("submit", async function (event) {
+  formColheita.addEventListener("submit", function (event) {
     event.preventDefault();
 
     const produto = document.getElementById("produtoColheita").value;
 
     const quantidade = Number(
-      document.getElementById("quantidadeColheita").value,
+      document.getElementById("quantidadeColheita").value
     );
 
-    if (!caixaColheita || !produto || quantidade <= 0) {
-      return;
-    }
+    if (!caixaColheita || !produto || quantidade <= 0) return;
 
     const quantidadeEmGramas =
       produto === "mel" ? quantidade * 1000 : quantidade;
 
     caixaColheita.producao[produto] += quantidadeEmGramas;
 
-    try {
-      // Inicia a gravação sem esperar o servidor
-      const gravacao = salvarApiario();
+    renderizarCaixas();
+    atualizarProducaoApiario();
 
-      // Atualiza a interface imediatamente
-      renderizarCaixas();
-      atualizarProducaoApiario();
+    formColheita.reset();
 
-      formColheita.reset();
+    document.getElementById("unidadeColheita").textContent = "Kg";
 
-      document.getElementById("unidadeColheita").textContent = "Kg";
+    fecharModalColheita();
 
-      fecharModalColheita();
-
-      // Acompanha possíveis erros de sincronização
-      gravacao.catch((erro) => {
-        console.error("Erro ao sincronizar colheita:", erro);
-      });
-    } catch (erro) {
-      console.error("Erro ao salvar colheita:", erro);
-      alert("Não foi possível iniciar o salvamento da colheita.");
-    }
+    salvarApiario().catch((erro) => {
+      console.error("Erro ao sincronizar colheita:", erro);
+    });
   });
 }
 
@@ -566,20 +632,21 @@ if (formColheita) {
 // =================================
 
 function editarCaixa(idCaixa) {
-  caixaEditando = apiario.caixas.find((caixa) => caixa.id === idCaixa);
+  caixaEditando = apiario?.caixas.find(
+    (caixa) => caixa.id === idCaixa
+  );
 
   if (!caixaEditando) return;
 
   document.getElementById("nomeCaixa").value = caixaEditando.nome;
-
   document.getElementById("melgueiras").value = caixaEditando.melgueiras;
-
   document.getElementById("realeiras").value = caixaEditando.realeiras || 0;
 
   document.getElementById("alimentador").value =
     caixaEditando.alimentador.toString();
 
-  document.getElementById("rainha").value = caixaEditando.rainha.toString();
+  document.getElementById("rainha").value =
+    caixaEditando.rainha.toString();
 
   document.getElementById("statusCaixa").value = caixaEditando.status;
 
@@ -615,17 +682,6 @@ function atualizarProducaoApiario() {
     `${(total / 1000).toLocaleString("pt-BR")} Kg`;
 }
 
-function textoProducao(caixa) {
-  const produtos = [];
-
-  if (caixa.produz?.mel) produtos.push("Mel");
-  if (caixa.produz?.propolis) produtos.push("Própolis");
-  if (caixa.produz?.polen) produtos.push("Pólen");
-  if (caixa.produz?.apitoxina) produtos.push("Apitoxina");
-
-  return produtos.join(", ");
-}
-
 function listarProducao(caixa) {
   const producao = caixa.producao || {};
 
@@ -636,7 +692,9 @@ function listarProducao(caixa) {
     { nome: "Apitoxina", valor: producao.apitoxina, unidade: "g", divisor: 1 },
   ];
 
-  const registrados = produtos.filter((produto) => Number(produto.valor) > 0);
+  const registrados = produtos.filter(
+    (produto) => Number(produto.valor) > 0
+  );
 
   if (registrados.length === 0) {
     return "Nenhuma colheita registrada.";
@@ -661,7 +719,8 @@ if (produtoColheita) {
   produtoColheita.addEventListener("change", function () {
     const unidade = document.getElementById("unidadeColheita");
 
-    unidade.textContent = produtoColheita.value === "mel" ? "Kg" : "g";
+    unidade.textContent =
+      produtoColheita.value === "mel" ? "Kg" : "g";
   });
 }
 
@@ -680,7 +739,7 @@ function fecharModalVisita() {
 const formVisita = document.getElementById("formVisita");
 
 if (formVisita) {
-  formVisita.addEventListener("submit", async function (event) {
+  formVisita.addEventListener("submit", function (event) {
     event.preventDefault();
 
     if (!apiario) return;
@@ -691,22 +750,12 @@ if (formVisita) {
 
     apiario.proximaVisita = dataEscolhida;
 
-    try {
-      // Inicia a gravação sem esperar o servidor
-      const gravacao = salvarApiario();
+    fecharModalVisita();
+    mostrarProximaVisita();
 
-      // Atualiza a interface imediatamente
-      fecharModalVisita();
-      mostrarProximaVisita();
-
-      // Acompanha possíveis erros de sincronização
-      gravacao.catch((erro) => {
-        console.error("Erro ao sincronizar visita:", erro);
-      });
-    } catch (erro) {
-      console.error("Erro ao agendar visita:", erro);
-      alert("Não foi possível iniciar o agendamento da visita.");
-    }
+    salvarApiario().catch((erro) => {
+      console.error("Erro ao sincronizar visita:", erro);
+    });
   });
 }
 
@@ -725,18 +774,45 @@ window.editarCaixa = editarCaixa;
 window.abrirModalVisita = abrirModalVisita;
 window.fecharModalVisita = fecharModalVisita;
 
+// =================================
+// INICIALIZAÇÃO
+// =================================
+
+// Exibe a cópia local antes de aguardar a autenticação.
+carregarApiarioAntecipado();
+
 console.time("Autenticação Firebase");
 
 onAuthStateChanged(auth, async (usuario) => {
-  console.timeLog("Autenticação Firebase", "Estado de autenticação recebido");
+  console.timeLog(
+    "Autenticação Firebase",
+    "Estado de autenticação recebido"
+  );
 
   if (!usuario) {
     usuarioAtual = null;
-    apiario = null;
+
+    // Não mantém dados de uma conta anterior na tela.
+    limparApiarioTela();
+
     return;
   }
 
   usuarioAtual = usuario;
 
+  // Se a conta confirmada é a mesma da cópia local,
+  // e estamos offline, não precisamos buscar novamente.
+  if (!navigator.onLine && uidCacheCarregado === usuario.uid) {
+    console.log("Apiário confirmado pela autenticação.");
+    return;
+  }
+
+  // Se a conta mudou, limpa os dados anteriores.
+  if (uidCacheCarregado && uidCacheCarregado !== usuario.uid) {
+    limparApiarioTela();
+    uidCacheCarregado = null;
+  }
+
+  // Busca os dados atualizados ou utiliza o cache do Firestore.
   await carregarApiario();
 });
