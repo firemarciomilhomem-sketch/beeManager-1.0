@@ -199,7 +199,7 @@ header{
 
     display: flex;
     justify-content: center;
-    align-items: center;
+    align-items: flex-start;
 
     z-index: 999;
 
@@ -236,6 +236,8 @@ header{
     border-radius:15px;
 
     box-shadow:0 10px 30px rgba(0,0,0,.2);
+    flex-shrink: 0;
+margin: 20px auto;
 }
 
 .card-formulario h2{
@@ -1332,4 +1334,236 @@ select{
     .acoes-modal-visita {
         flex-direction: column;
     }
+}
+
+.historico-captura {
+    margin-top: 20px;
+    padding: 18px;
+    background: #fffaf0;
+    border: 1px solid #e5c98b;
+    border-radius: 12px;
+}
+
+.historico-captura h3 {
+    margin-bottom: 8px;
+    color: #5d4037;
+}
+
+.historico-captura p {
+    margin-bottom: 18px;
+    color: #795548;
+}
+
+.campo-formulario {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-bottom: 16px;
+}
+
+.campo-formulario input,
+.campo-formulario select,
+.campo-formulario textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 11px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-family: inherit;
+}
+
+.campo-formulario textarea {
+    resize: vertical;
+}
+
+
+/* =====================================
+   MODAL NOVA CAIXA / EDITAR CAIXA
+===================================== */
+
+#modalCaixa {
+    align-items: flex-start;
+    padding: 15px;
+}
+
+#modalCaixa .card-formulario {
+    width: 100%;
+    max-width: 560px;
+    max-height: calc(100vh - 30px);
+    overflow-y: auto;
+
+    margin: 0 auto;
+    padding: 28px;
+
+    background: #fffaf0;
+    border: 1px solid #e5c98b;
+    border-radius: 18px;
+
+    box-shadow: 0 12px 35px rgba(0,0,0,.22);
+}
+
+#modalCaixa .card-formulario h2 {
+    color: #5d4037;
+    font-size: 23px;
+    margin-bottom: 25px;
+}
+
+#modalCaixa .card-formulario h3 {
+    color: #795548;
+    margin: 20px 0 15px;
+    border-bottom: 1px solid #ead9ae;
+    padding-bottom: 8px;
+}
+
+#modalCaixa .campo-formulario {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-bottom: 17px;
+}
+
+#modalCaixa .campo-formulario label {
+    color: #5d4037;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+#modalCaixa .campo-formulario input:not([type="checkbox"]),
+#modalCaixa .campo-formulario select,
+#modalCaixa .campo-formulario textarea {
+    width: 100%;
+    padding: 12px;
+    margin: 0;
+
+    border: 1px solid #d8c8a4;
+    border-radius: 9px;
+
+    background: white;
+    font-family: inherit;
+    font-size: 15px;
+}
+
+#modalCaixa .campo-formulario input:focus,
+#modalCaixa .campo-formulario select:focus,
+#modalCaixa .campo-formulario textarea:focus {
+    outline: none;
+    border-color: #f9a825;
+    box-shadow: 0 0 0 3px rgba(251,192,45,.18);
+}
+
+#modalCaixa .campo-formulario textarea {
+    resize: vertical;
+    min-height: 75px;
+}
+
+/* Produtos produzidos */
+
+#modalCaixa .campo-formulario label:has(input[type="checkbox"]) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 9px;
+}
+
+#modalCaixa .campo-formulario input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: #f9a825;
+}
+
+/* Botões */
+
+#modalCaixa .botoes-formulario {
+    display: flex;
+    gap: 12px;
+    margin-top: 25px;
+}
+
+#modalCaixa .botoes-formulario button {
+    flex: 1;
+    padding: 13px;
+    border: none;
+    border-radius: 9px;
+
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+
+    transition: .2s;
+}
+
+#modalCaixa .botoes-formulario .salvar {
+    background: #4caf50;
+    color: white;
+}
+
+#modalCaixa .botoes-formulario .salvar:hover {
+    background: #388e3c;
+}
+
+#modalCaixa .botoes-formulario .cancelar {
+    background: #795548;
+    color: white;
+}
+
+#modalCaixa .botoes-formulario .cancelar:hover {
+    background: #5d4037;
+}
+
+/* Ajustes para celular */
+
+@media (max-width: 480px) {
+    #modalCaixa {
+        padding: 10px;
+    }
+
+    #modalCaixa .card-formulario {
+        padding: 20px 16px;
+        max-height: calc(100vh - 20px);
+    }
+
+    #modalCaixa .botoes-formulario {
+        flex-direction: column;
+    }
+}
+
+
+/* =====================================
+   HISTÓRICO DE CAPTURA NOS CARTÕES
+===================================== */
+
+.historico-caixa {
+    margin: 5px 15px 18px;
+    padding: 16px;
+
+    background: #fff8e1;
+    border: 1px solid #ead9ae;
+    border-left: 4px solid #f9a825;
+    border-radius: 10px;
+
+    color: #5d4037;
+}
+
+.historico-caixa h3 {
+    font-size: 16px;
+    margin-bottom: 12px;
+    color: #795548;
+}
+
+.historico-caixa p {
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 7px;
+    overflow-wrap: anywhere;
+}
+
+.historico-caixa p:last-child {
+    margin-bottom: 0;
+}
+
+.historico-caixa .observacoes-caixa {
+    white-space: pre-wrap;
 }

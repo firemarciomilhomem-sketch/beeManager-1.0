@@ -51,7 +51,6 @@
         <button onclick="abrirModalRegistrarVisita()">
           📝 Registrar Visita
         </button>
-      
       </section>
 
       <section class="lista-apiarios">
@@ -72,35 +71,62 @@
       </section>
     </div>
 
-    <!-- MODAL NOVA CAIXA -->
+    <!-- MODAL NOVA CAIXA / EDITAR CAIXA -->
     <div id="modalCaixa" class="modal escondido">
       <div class="card-formulario">
-        <button type="button" class="fechar-modal" onclick="fecharModalCaixa()">
-          ✕
-        </button>
-
-        <h2>Nova Caixa</h2>
+        <h2 id="tituloModalCaixa">🐝 Nova Caixa</h2>
 
         <form id="formNovaCaixa">
-          <label>Nome da Caixa</label>
-          <input
-            type="text"
-            id="nomeCaixa"
-            placeholder="Ex: Caixa Velha"
-            required
-          />
+          <div class="campo-formulario">
+            <label for="nomeCaixa">Nome da Caixa:</label>
+            <input
+              type="text"
+              id="nomeCaixa"
+              placeholder="Ex: Caixa 01"
+              required
+            />
+          </div>
 
-          <label>Melgueiras</label>
-          <input type="number" id="melgueiras" value="0" min="0" />
+          <div class="campo-formulario">
+            <label for="melgueiras">Quantidade de Melgueiras:</label>
+            <input type="number" id="melgueiras" min="0" value="0" required />
+          </div>
 
-          <label for="realeiras">Quantidade de realeiras:</label>
-          <input type="number" id="realeiras" min="0" value="0" />
+          <div class="campo-formulario">
+            <label for="realeiras">Quantidade de Realeiras:</label>
+            <input type="number" id="realeiras" min="0" value="0" />
+          </div>
 
-          <label>Produz:</label>
+          <div class="campo-formulario">
+            <label for="alimentador">Possui Alimentador?</label>
+            <select id="alimentador">
+              <option value="false">Não</option>
+              <option value="true">Sim</option>
+            </select>
+          </div>
 
-          <div class="checkboxes-producao">
+          <div class="campo-formulario">
+            <label for="rainha">Possui Rainha?</label>
+            <select id="rainha">
+              <option value="true">Sim</option>
+              <option value="false">Não</option>
+            </select>
+          </div>
+
+          <div class="campo-formulario">
+            <label for="statusCaixa">Força da Colmeia:</label>
+            <select id="statusCaixa">
+              <option value="forte">Forte</option>
+              <option value="media">Média</option>
+              <option value="fraca">Fraca</option>
+            </select>
+          </div>
+
+          <h3>🌿 Produtos produzidos</h3>
+
+          <div class="campo-formulario">
             <label>
-              <input type="checkbox" id="prodMel" checked />
+              <input type="checkbox" id="prodMel" />
               Mel
             </label>
 
@@ -120,30 +146,60 @@
             </label>
           </div>
 
-          <label>Status</label>
+          <hr />
 
-          <select id="statusCaixa">
-            <option value="forte">Forte</option>
-            <option value="media">Média</option>
-            <option value="fraca">Fraca</option>
-          </select>
+          <h3>🐝 Histórico da Captura</h3>
 
-          <label>Possui Alimentador?</label>
+          <p>Registre como e onde esta colônia foi encontrada.</p>
 
-          <select id="alimentador">
-            <option value="true">Sim</option>
-            <option value="false">Não</option>
-          </select>
+          <div class="campo-formulario">
+            <label for="localCaptura">
+              Local e circunstâncias da captura:
+            </label>
+            <textarea
+              id="localCaptura"
+              rows="3"
+              placeholder="Ex: Fazenda Rio Branco, em uma árvore caída."
+            ></textarea>
+          </div>
 
-          <label>Rainha Presente?</label>
+          <div class="campo-formulario">
+            <label for="dataCaptura">Data da captura:</label>
+            <input type="date" id="dataCaptura" />
+          </div>
 
-          <select id="rainha">
-            <option value="true">Sim</option>
-            <option value="false">Não</option>
-          </select>
+          <div class="campo-formulario">
+            <label for="forcaInicial">Condição inicial da colônia:</label>
+            <select id="forcaInicial">
+              <option value="">Não informado</option>
+              <option value="forte">Forte</option>
+              <option value="media">Média</option>
+              <option value="fraca">Fraca</option>
+            </select>
+          </div>
+
+          <div class="campo-formulario">
+            <label for="quantidadeAbelhas">
+              Quantidade de abelhas observada:
+            </label>
+            <input
+              type="text"
+              id="quantidadeAbelhas"
+              placeholder="Ex: Muitas abelhas, enxame pequeno..."
+            />
+          </div>
+
+          <div class="campo-formulario">
+            <label for="observacoesCaptura"> Observações adicionais: </label>
+            <textarea
+              id="observacoesCaptura"
+              rows="3"
+              placeholder="Ex: Presença de rainha, favos construídos, cria..."
+            ></textarea>
+          </div>
 
           <div class="botoes-formulario">
-            <button type="submit" class="salvar">Salvar</button>
+            <button type="submit" class="salvar">Salvar Caixa</button>
 
             <button type="button" class="cancelar" onclick="fecharModalCaixa()">
               Cancelar

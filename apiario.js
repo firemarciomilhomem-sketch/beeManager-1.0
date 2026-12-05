@@ -286,6 +286,20 @@ function textoProduz(caixa) {
   return produtos.join(", ");
 }
 
+function escaparHTML(valor) {
+  return String(valor ?? "").replace(/[&<>"']/g, (caractere) => {
+    const caracteres = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;",
+    };
+
+    return caracteres[caractere];
+  });
+}
+
 // =================================
 // RENDERIZAR CAIXAS
 // =================================
@@ -305,12 +319,23 @@ function renderizarCaixas() {
   }
 
   apiario.caixas.forEach((caixa) => {
+
+    const dataCapturaFormatada = caixa.dataCaptura
+      ? new Date(`${caixa.dataCaptura}T00:00:00`).toLocaleDateString("pt-BR")
+      : "Não informada";
+
+    const forcaInicialTexto = {
+      forte: "🐝 Forte",
+      media: "🟡 Média",
+      fraca: "🔴 Fraca",
+    }[caixa.forcaInicial] || "Não informada";
+
     lista.innerHTML += `
       <div class="caixa">
 
         <div class="topo">
 
-          <h2>${caixa.nome}</h2>
+          <h2>${escaparHTML(caixa.nome)}</h2>
 
           <div class="cabecalho-direita">
 
@@ -382,10 +407,42 @@ function renderizarCaixas() {
 
         </div>
 
+        <div class="historico-caixa">
+
+          <h3>🐝 Histórico da Captura</h3>
+
+          <p>
+            <strong>📍 Local:</strong>
+            ${escaparHTML(caixa.localCaptura || "Não informado")}
+          </p>
+
+          <p>
+            <strong>📅 Data:</strong>
+            ${dataCapturaFormatada}
+          </p>
+
+          <p>
+            <strong>💪 Condição inicial:</strong>
+            ${forcaInicialTexto}
+          </p>
+
+          <p>
+            <strong>🐝 Quantidade de abelhas:</strong>
+            ${escaparHTML(caixa.quantidadeAbelhas || "Não informado")}
+          </p>
+
+          <p class="observacoes-caixa">
+            <strong>📝 Observações:</strong>
+            ${escaparHTML(caixa.observacoesCaptura || "Nenhuma observação registrada.")}
+          </p>
+
+        </div>
+
       </div>
     `;
   });
 }
+
 
 // =================================
 // HISTÓRICO DE VISITAS
@@ -479,12 +536,26 @@ function mostrarProximaVisita() {
 // =================================
 
 function abrirModalCaixa() {
-  document.getElementById("modalCaixa").classList.remove("escondido");
+  const modal = document.getElementById("modalCaixa");
+
+  modal.classList.remove("escondido");
+
+  const formulario = document.getElementById("formNovaCaixa");
+
+  formulario.scrollTop = 0;
+  modal.scrollTop = 0;
+
+  window.scrollTo(0, 0);
 }
 
 function fecharModalCaixa() {
   document.getElementById("modalCaixa").classList.add("escondido");
 }
+
+// =================================
+// CADASTRAR / EDITAR CAIXA
+// =================================
+
 
 // =================================
 // CADASTRAR / EDITAR CAIXA
@@ -498,7 +569,17 @@ if (formNovaCaixa) {
 
     if (!apiario || !usuarioAtual) return;
 
+    // Dados do histórico da captura.
+    const nome = document.getElementById("nomeCaixa").value.trim();
+
+const localCaptura = document.getElementById("localCaptura").value.trim();
+const dataCaptura = document.getElementById("dataCaptura").value;
+const forcaInicial = document.getElementById("forcaInicial").value;
+const quantidadeAbelhas = document.getElementById("quantidadeAbelhas").value.trim();
+const observacoesCaptura = document.getElementById("observacoesCaptura").value.trim();
+
     if (caixaEditando) {
+      // Atualiza os dados da caixa existente.
       caixaEditando.nome = document.getElementById("nomeCaixa").value;
 
       caixaEditando.melgueiras = Number(
@@ -511,9 +592,11 @@ if (formNovaCaixa) {
       caixaEditando.alimentador =
         document.getElementById("alimentador").value === "true";
 
-      caixaEditando.rainha = document.getElementById("rainha").value === "true";
+      caixaEditando.rainha =
+        document.getElementById("rainha").value === "true";
 
-      caixaEditando.status = document.getElementById("statusCaixa").value;
+      caixaEditando.status =
+        document.getElementById("statusCaixa").value;
 
       caixaEditando.produz = {
         mel: document.getElementById("prodMel").checked,
@@ -522,15 +605,34 @@ if (formNovaCaixa) {
         apitoxina: document.getElementById("prodApitoxina").checked,
       };
 
+      // Atualiza os dados do histórico da captura.
+      caixaEditando.localCaptura = localCaptura;
+      caixaEditando.dataCaptura = dataCaptura;
+      caixaEditando.forcaInicial = forcaInicial;
+      caixaEditando.quantidadeAbelhas = quantidadeAbelhas;
+      caixaEditando.observacoesCaptura = observacoesCaptura;
+
       caixaEditando = null;
+
     } else {
+      // Cria uma nova caixa.
       const novaCaixa = {
         id: Date.now(),
+
         nome: document.getElementById("nomeCaixa").value,
-        melgueiras: Number(document.getElementById("melgueiras").value),
-        realeiras: Number(document.getElementById("realeiras").value) || 0,
-        alimentador: document.getElementById("alimentador").value === "true",
-        rainha: document.getElementById("rainha").value === "true",
+
+        melgueiras: Number(
+          document.getElementById("melgueiras").value,
+        ),
+
+        realeiras:
+          Number(document.getElementById("realeiras").value) || 0,
+
+        alimentador:
+          document.getElementById("alimentador").value === "true",
+
+        rainha:
+          document.getElementById("rainha").value === "true",
 
         producao: {
           mel: 0,
@@ -540,6 +642,7 @@ if (formNovaCaixa) {
         },
 
         producaoEmGramas: true,
+
         status: document.getElementById("statusCaixa").value,
 
         produz: {
@@ -548,12 +651,20 @@ if (formNovaCaixa) {
           polen: document.getElementById("prodPolen").checked,
           apitoxina: document.getElementById("prodApitoxina").checked,
         },
+
+        // Histórico da captura.
+        localCaptura,
+        dataCaptura,
+        forcaInicial,
+        quantidadeAbelhas,
+        observacoesCaptura,
       };
 
       apiario.caixas.push(novaCaixa);
     }
 
     formNovaCaixa.reset();
+
     fecharModalCaixa();
 
     renderizarCaixas();
@@ -564,6 +675,7 @@ if (formNovaCaixa) {
     });
   });
 }
+
 
 // =================================
 // MODAL COLHEITA
@@ -682,21 +794,33 @@ if (formColheita) {
 // EDITAR CAIXA
 // =================================
 
+
+
+
 function editarCaixa(idCaixa) {
-  caixaEditando = apiario?.caixas.find((caixa) => caixa.id === idCaixa);
+  caixaEditando = apiario?.caixas.find(
+    (caixa) => caixa.id === idCaixa
+  );
 
   if (!caixaEditando) return;
 
-  document.getElementById("nomeCaixa").value = caixaEditando.nome;
-  document.getElementById("melgueiras").value = caixaEditando.melgueiras;
-  document.getElementById("realeiras").value = caixaEditando.realeiras || 0;
+  document.getElementById("nomeCaixa").value =
+    caixaEditando.nome || "";
+
+  document.getElementById("melgueiras").value =
+    caixaEditando.melgueiras ?? 0;
+
+  document.getElementById("realeiras").value =
+    caixaEditando.realeiras || 0;
 
   document.getElementById("alimentador").value =
     caixaEditando.alimentador.toString();
 
-  document.getElementById("rainha").value = caixaEditando.rainha.toString();
+  document.getElementById("rainha").value =
+    caixaEditando.rainha.toString();
 
-  document.getElementById("statusCaixa").value = caixaEditando.status;
+  document.getElementById("statusCaixa").value =
+    caixaEditando.status || "media";
 
   document.getElementById("prodMel").checked =
     caixaEditando.produz?.mel || false;
@@ -709,6 +833,22 @@ function editarCaixa(idCaixa) {
 
   document.getElementById("prodApitoxina").checked =
     caixaEditando.produz?.apitoxina || false;
+
+  // Recupera o histórico da captura.
+  document.getElementById("localCaptura").value =
+    caixaEditando.localCaptura || "";
+
+  document.getElementById("dataCaptura").value =
+    caixaEditando.dataCaptura || "";
+
+  document.getElementById("forcaInicial").value =
+    caixaEditando.forcaInicial || "";
+
+  document.getElementById("quantidadeAbelhas").value =
+    caixaEditando.quantidadeAbelhas || "";
+
+  document.getElementById("observacoesCaptura").value =
+    caixaEditando.observacoesCaptura || "";
 
   abrirModalCaixa();
 }

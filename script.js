@@ -125,7 +125,13 @@ function fecharModalExcluir() {
 }
 
 async function confirmarExclusao() {
+
+   console.log("CLIQUEI EM CONFIRMAR EXCLUSÃO");
+  console.log("ID para excluir:", apiarioParaExcluir);
+  console.log("Usuário atual:", usuarioAtual);
+
   if (!apiarioParaExcluir || !usuarioAtual) return;
+
 
   const idExcluido = apiarioParaExcluir;
   const uid = usuarioAtual.uid;
@@ -324,6 +330,7 @@ function atualizarProducaoTotal() {
 // SALVAR NOVO APIÁRIO
 // =================================
 
+
 const formulario = document.getElementById("novoApiario");
 
 if (formulario) {
@@ -340,6 +347,11 @@ if (formulario) {
     const nome = document.getElementById("nomeApiario").value.trim();
     const endereco = document.getElementById("endereco").value.trim();
 
+    if (!nome) {
+      alert("Informe o nome do apiário.");
+      return;
+    }
+
     const novoApiario = {
       nome,
       endereco,
@@ -352,6 +364,7 @@ if (formulario) {
     };
 
     try {
+      // Gera um ID único para o apiário
       const referenciaApiarios = collection(
         db,
         "usuarios",
@@ -361,12 +374,34 @@ if (formulario) {
 
       const referenciaNovoApiario = doc(referenciaApiarios);
 
-      await setDoc(referenciaNovoApiario, novoApiario);
+      const apiarioComId = {
+        id: referenciaNovoApiario.id,
+        ...novoApiario
+      };
+
+      // Atualiza imediatamente a interface
+      apiarios.push(apiarioComId);
+
+      localStorage.setItem(
+        `beeManager_apiarios_${usuario.uid}`,
+        JSON.stringify(apiarios)
+      );
+
+      atualizarPainel();
 
       formulario.reset();
       fecharFormulario();
 
-      await carregarApiarios(usuario.uid);
+      console.log("Apiário adicionado localmente:", apiarioComId.id);
+
+      // Firestore aceita a gravação offline e sincroniza depois
+      setDoc(referenciaNovoApiario, novoApiario)
+        .then(() => {
+          console.log("Apiário sincronizado com Firestore.");
+        })
+        .catch((erro) => {
+          console.error("Erro ao sincronizar apiário:", erro);
+        });
 
     } catch (erro) {
       console.error("Erro ao cadastrar apiário:", erro);
@@ -374,6 +409,7 @@ if (formulario) {
     }
   });
 }
+
 
 // =================================
 // VISITAS ATRASADAS
