@@ -351,66 +351,12 @@ header{
     min-height:100vh;
     gap:20px;
 }
-.sidebar{
-    width:260px;
-    background:white;
 
-    border-radius:20px;
 
-    padding:25px;
 
-    box-shadow:0 5px 20px var(--sombra);
 
-    display:flex;
-    flex-direction:column;
-}
-.logo{
-    text-align:center;
-    margin-bottom:30px;
-}
 
-.logo h2{
-    color:var(--marrom);
-}
-.sidebar nav{
-    display:flex;
-    flex-direction:column;
-    gap:8px;
-}
-.sidebar nav a{
-    text-decoration:none;
-    color:var(--marrom);
 
-    padding:12px 15px;
-
-    border-radius:10px;
-
-    transition:.3s;
-}
-.sidebar nav a:hover{
-    background:var(--mel-claro);
-}
-.sidebar nav a.ativo{
-    background:var(--mel);
-    font-weight:bold;
-}
-.btn-sair{
-    margin-top:auto;
-
-    border:none;
-
-    background:var(--vermelho);
-    color:white;
-
-    padding:12px;
-
-    border-radius:10px;
-
-    cursor:pointer;
-}
-.btn-sair:hover{
-    opacity:.9;
-}
 .conteudo{
     flex:1;
 }
@@ -493,11 +439,7 @@ header{
     padding-left:30px;
 }
 
-.menu-lateral{
-    display:flex;
-    flex-direction:column;
-    gap:8px;
-}
+
 
 .resumo-dashboard{
     display:flex;
@@ -1193,16 +1135,21 @@ select{
     background: #fbc02d;
     color: #3e2723;
 }
-.btn-sair {
-    background: #795548;
-    color: #fff8e1;
-    border: 1px solid #8d6e63;
+/* BOTÃO APIÁRIOS */
+
+.menu-lateral a.link-apiarios {
+    background: rgba(255, 248, 225, 0.90);
+    color: #5d4037;
+    font-weight: 600;
+
+    border: 1px solid #fbc02d;
     transition: .3s;
 }
 
-.btn-sair:hover {
+.menu-lateral a.link-apiarios:hover {
     background: #fbc02d;
     color: #3e2723;
+    transform: translateX(3px);
 }
 
 .linha-status {
@@ -1307,6 +1254,169 @@ select{
     cursor: pointer;
     transition: .2s;
 }
+
+
+/* =================================
+   SIDEBAR - PAINEL LATERAL
+================================= */
+
+.sidebar {
+    position: relative;
+    width: 260px;
+    min-height: 100%;
+
+    background: #5d4037;
+    border-radius: 20px;
+    padding: 25px;
+
+    box-shadow: 0 5px 20px var(--sombra);
+
+    display: flex;
+    flex-direction: column;
+}
+
+/* CABEÇALHO */
+
+.topo-sidebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+    margin-bottom: 30px;
+}
+
+.topo-sidebar .logo {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    text-align: left;
+}
+
+.topo-sidebar .logo h2 {
+    color: #fff8e1;
+    font-size: 19px;
+    white-space: nowrap;
+}
+
+/* BOTÃO SAIR */
+
+.btn-sair {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+
+    flex-shrink: 0;
+
+    padding: 7px 9px;
+
+    background: #795548;
+    color: #fff8e1;
+
+    border: none;
+    border-radius: 8px;
+
+    font-size: 12px;
+    cursor: pointer;
+
+    transition: .3s;
+}
+
+.btn-sair:hover {
+    background: #fbc02d;
+    color: #3e2723;
+}
+
+/* MENU */
+
+.menu-lateral {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.menu-lateral a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    text-decoration: none;
+    color: #fff8e1;
+
+    padding: 12px 15px;
+    border-radius: 10px;
+
+    transition: .3s;
+}
+
+.menu-lateral a:hover {
+    background: #795548;
+}
+
+/* MENU LATERAL */
+
+.menu-lateral a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    height: 52px;
+    padding: 10px 15px;
+
+    text-decoration: none;
+    color: #fff8e1;
+
+    border-radius: 10px;
+    transition: .3s;
+}
+
+/* DASHBOARD */
+
+.menu-lateral a.ativo {
+    background: #fbc02d;
+    color: #3e2723;
+    font-weight: bold;
+}
+
+.menu-lateral a.ativo:hover {
+    background: #f9a825;
+    transform: translateX(3px);
+}
+
+/* APIÁRIOS */
+
+.menu-lateral a.link-apiarios {
+    background: rgba(255, 248, 225, 0.90);
+    color: #5d4037;
+    font-weight: 600;
+    border: 1px solid #fbc02d;
+}
+
+.menu-lateral a.link-apiarios:hover {
+    background: #fbc02d;
+    color: #3e2723;
+    transform: translateX(3px);
+}
+
+/* ÍCONE APIÁRIOS */
+
+.icone-apiarios {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+/* IMAGEM DECORATIVA */
+
+.decoracao-sidebar {
+    flex: 1;
+    min-height: 150px;
+    margin-top: 25px;
+    border-radius: 15px;
+}
+
 
 .btn-salvar-visita {
     background: var(--verde);
@@ -1529,7 +1639,33 @@ select{
         flex-direction: column;
     }
 }
+/* ==============================
+   AJUSTES PARA CELULARES
+============================== */
 
+@media (max-width: 768px) {
+
+    .layout {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+        gap: 15px;
+    }
+
+    .sidebar {
+        width: 100%;
+        max-width: none;
+        align-self: stretch;
+        box-sizing: border-box;
+    }
+
+    .conteudo {
+        width: 100%;
+        min-width: 0;
+    }
+
+}
 
 /* =====================================
    HISTÓRICO DE CAPTURA NOS CARTÕES
@@ -1566,4 +1702,97 @@ select{
 
 .historico-caixa .observacoes-caixa {
     white-space: pre-wrap;
+}
+
+
+.link-apiarios {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icone-apiarios {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.decoracao-sidebar {
+    flex: 1;
+    min-height: 250px;
+    margin-top: 25px;
+
+    background-image: url("imagens/fundo.png");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+
+    border-radius: 15px;
+}
+
+/* AJUSTE PARA TABLETS */
+
+@media (min-width: 601px) and (max-width: 900px) {
+
+    .menu-lateral a {
+        width: 100%;
+        max-width: 260px;
+    }
+
+}
+@media (min-width: 601px) and (max-width: 900px) {
+
+    /* Centraliza a logo BeeManager */
+    .topo-sidebar {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+    }
+
+    .topo-sidebar .logo {
+        grid-column: 2;
+        justify-self: center;
+        text-align: center;
+    }
+
+    .topo-sidebar .btn-sair {
+        grid-column: 3;
+        justify-self: end;
+    }
+
+    /* Centraliza os botões do menu */
+    .menu-lateral {
+        align-items: center;
+    }
+
+    .menu-lateral a {
+        width: 220px;
+        box-sizing: border-box;
+        justify-content: center;
+    }
+}
+
+#voltarTopo {
+    position: fixed;
+    bottom: 25px;
+    right: 25px;
+    width: 48px;
+    height: 48px;
+    border: none;
+    border-radius: 50%;
+    background: #fbc02d;
+    color: #5d4037;
+    font-size: 26px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+    display: none;
+    z-index: 1000;
+    transition: .3s;
+}
+
+#voltarTopo:hover {
+    background: #5d4037;
+    color: #fff8e1;
+    transform: translateY(-4px);
 }

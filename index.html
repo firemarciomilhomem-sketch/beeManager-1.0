@@ -13,17 +13,32 @@
     <div class="layout">
       <!-- MENU LATERAL -->
       <aside class="sidebar">
-        <div class="logo">
-          <h2>🐝 BeeManager</h2>
+        <div class="topo-sidebar">
+          <div class="logo">
+            <h2>🐝 BeeManager</h2>
+          </div>
+
+          <button class="btn-sair">
+            <span class="icone-sair">⇥</span>
+            <span>Sair</span>
+          </button>
         </div>
 
         <nav class="menu-lateral">
-          <a href="#" class="ativo"> 🏠 Dashboard </a>
-
-          <a href="#listaApiarios"> 📍 Apiários </a>
+          <a href="#" class="ativo">🏠 Dashboard</a>
+          <a href="#listaApiarios" class="link-apiarios">
+            <img
+              src="imagens/icone-apiarios.png"
+              alt="Colmeias"
+              class="icone-apiarios"
+            />
+            Apiários
+          </a>
         </nav>
 
-        <button class="btn-sair">⏻ Sair</button>
+        <div class="decoracao-sidebar">
+          <!-- Futuramente colocaremos a imagem de apicultura aqui -->
+        </div>
       </aside>
 
       <!-- CONTEÚDO PRINCIPAL -->
@@ -98,7 +113,7 @@
         </section>
 
         <section class="lista-apiarios">
-          <h2>📍 Meus Apiários</h2>
+          <h2>Meus Apiários</h2>
 
           <div id="listaApiarios">
             <p>Nenhum apiário cadastrado.</p>
@@ -189,7 +204,7 @@
         </div>
       </div>
     </div>
-
+    <button id="voltarTopo" title="Voltar ao topo">↑</button>
     <script type="module" src="script.js"></script>
     <script type="module" src="protecao.js"></script>
   </body>
