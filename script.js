@@ -126,7 +126,7 @@ function fecharModalExcluir() {
 
 async function confirmarExclusao() {
 
-   console.log("CLIQUEI EM CONFIRMAR EXCLUSÃO");
+  console.log("CLIQUEI EM CONFIRMAR EXCLUSÃO");
   console.log("ID para excluir:", apiarioParaExcluir);
   console.log("Usuário atual:", usuarioAtual);
 
@@ -255,21 +255,23 @@ function renderizarApiarios() {
           ✖
         </button>
 
+         
+
         <h3>${apiario.nome}</h3>
+          
+        <p>  
+        ${apiario.endereco || "Endereço não informado"}
+        </p>
 
-        <p>📍 ${apiario.endereco || "Endereço não informado"}</p>
-
-        ${
-          atrasado
-            ? `
+        ${atrasado
+        ? `
               <div class="aviso-apiario-atrasado">
-                ⚠️ Visita atrasada há ${diasAtraso} ${
-                  diasAtraso === 1 ? "dia" : "dias"
-                }
+                ⚠️ Visita atrasada há ${diasAtraso} ${diasAtraso === 1 ? "dia" : "dias"
+        }
               </div>
             `
-            : ""
-        }
+        : ""
+      }
 
       </div>
     `;
@@ -480,9 +482,8 @@ function atualizarVisitasAtrasadas() {
         </p>
 
         <div class="badge-atraso">
-          ⚠️ ${apiario.diasAtraso} ${
-            apiario.diasAtraso === 1 ? "dia de atraso" : "dias de atraso"
-          }
+          ⚠️ ${apiario.diasAtraso} ${apiario.diasAtraso === 1 ? "dia de atraso" : "dias de atraso"
+      }
         </div>
 
         <button
@@ -733,16 +734,16 @@ if ("serviceWorker" in navigator) {
 const botaoTopo = document.getElementById("voltarTopo");
 
 window.addEventListener("scroll", () => {
-    if (window.scrollY > 300) {
-        botaoTopo.style.display = "block";
-    } else {
-        botaoTopo.style.display = "none";
-    }
+  if (window.scrollY > 300) {
+    botaoTopo.style.display = "block";
+  } else {
+    botaoTopo.style.display = "none";
+  }
 });
 
 botaoTopo.addEventListener("click", () => {
-    window.scrollTo({
-        top: 0,
-        behavior: "smooth"
-    });
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
 });

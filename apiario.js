@@ -22,9 +22,11 @@ let usuarioAtual = null;
 let apiario = null;
 let uidCacheCarregado = null;
 
+
 let caixaParaExcluir = null;
 let caixaEditando = null;
 let caixaColheita = null;
+let mostrarTodasVisitas = false;
 
 const dataVisita = document.getElementById("dataVisita");
 
@@ -75,6 +77,7 @@ function atualizarCopiaLocal() {
 // =================================
 
 async function salvarApiario() {
+
   if (!usuarioAtual || !apiario) {
     throw new Error("Apiário ou usuário não disponível.");
   }
@@ -83,7 +86,7 @@ async function salvarApiario() {
   atualizarCopiaLocal();
 
   // Sincroniza com o Firestore.
-  await updateDoc(referenciaApiario(), {
+    await updateDoc(referenciaApiario(), {
     caixas: apiario.caixas,
     visitas: apiario.visitas,
     proximaVisita: apiario.proximaVisita,
@@ -448,6 +451,7 @@ function renderizarCaixas() {
 // HISTÓRICO DE VISITAS
 // =================================
 
+
 function renderizarHistoricoVisitas() {
   const lista = document.getElementById("listaHistoricoVisitas");
 
@@ -462,7 +466,7 @@ function renderizarHistoricoVisitas() {
 
   const historico = apiario.visitas
     .map((visita) => {
-      // Compatibilidade com registros antigos, que eram apenas datas.
+      // Compatibilidade com registros antigos.
       if (typeof visita === "string") {
         return {
           data: visita,
@@ -478,7 +482,12 @@ function renderizarHistoricoVisitas() {
     .filter((visita) => visita.data)
     .sort((a, b) => b.data.localeCompare(a.data));
 
-  historico.forEach((visita) => {
+  // Mostra todas ou somente as 5 mais recentes.
+  const visitasExibidas = mostrarTodasVisitas
+    ? historico
+    : historico.slice(0, 5);
+
+  visitasExibidas.forEach((visita) => {
     const item = document.createElement("div");
     item.className = "item-historico-visita";
 
@@ -495,7 +504,27 @@ function renderizarHistoricoVisitas() {
 
     lista.appendChild(item);
   });
+
+  // Botão para expandir ou recolher o histórico.
+  if (historico.length > 5) {
+    const botao = document.createElement("button");
+
+    botao.type = "button";
+    botao.className = "btn-ver-visitas";
+
+    botao.textContent = mostrarTodasVisitas
+      ? "Mostrar somente as 5 mais recentes"
+      : `Ver todas as visitas (${historico.length})`;
+
+    botao.addEventListener("click", () => {
+      mostrarTodasVisitas = !mostrarTodasVisitas;
+      renderizarHistoricoVisitas();
+    });
+
+    lista.appendChild(botao);
+  }
 }
+
 
 // =================================
 // PRÓXIMA VISITA
@@ -572,11 +601,11 @@ if (formNovaCaixa) {
     // Dados do histórico da captura.
     const nome = document.getElementById("nomeCaixa").value.trim();
 
-const localCaptura = document.getElementById("localCaptura").value.trim();
-const dataCaptura = document.getElementById("dataCaptura").value;
-const forcaInicial = document.getElementById("forcaInicial").value;
-const quantidadeAbelhas = document.getElementById("quantidadeAbelhas").value.trim();
-const observacoesCaptura = document.getElementById("observacoesCaptura").value.trim();
+    const localCaptura = document.getElementById("localCaptura").value.trim();
+    const dataCaptura = document.getElementById("dataCaptura").value;
+    const forcaInicial = document.getElementById("forcaInicial").value;
+    const quantidadeAbelhas = document.getElementById("quantidadeAbelhas").value.trim();
+    const observacoesCaptura = document.getElementById("observacoesCaptura").value.trim();
 
     if (caixaEditando) {
       // Atualiza os dados da caixa existente.
@@ -1012,6 +1041,10 @@ if (formRegistrarVisita) {
     }
 
     apiario.ultimaVisita = dataRealizada;
+    // Limpa o agendamento após registrar a visita.
+    apiario.proximaVisita = null;
+
+    mostrarProximaVisita();
 
     document.getElementById("totalVisitas").textContent =
       apiario.visitas.length;
