@@ -30,7 +30,7 @@ export async function registrarUsuario(usuario) {
     };
 
     if (!documento.exists()) {
-
+console.count("GRAVAÇÃO AUTOMÁTICA DO USUÁRIO");
         await setDoc(referenciaUsuario, {
             ...dadosUsuario,
             criadoEm: serverTimestamp()
