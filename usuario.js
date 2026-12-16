@@ -1,4 +1,6 @@
-
+export async function registrarUsuario(usuario) {
+    console.log("TESTE NOVO USUARIO.JS");
+    
 import {
     doc,
     getDoc,
