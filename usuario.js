@@ -1,6 +1,4 @@
-export async function registrarUsuario(usuario) {
-    console.log("TESTE NOVO USUARIO.JS");
-    
+
 import {
     doc,
     getDoc,
@@ -10,11 +8,10 @@ import {
 
 import { db } from "./firebase.js";
 
-// ============================
 // REGISTRAR USUÁRIO NO FIRESTORE
-// ============================
-
 export async function registrarUsuario(usuario) {
+
+    console.log("TESTE NOVO USUARIO.JS");
 
     if (!usuario) return;
 
@@ -25,6 +22,7 @@ export async function registrarUsuario(usuario) {
     );
 
     const documento = await getDoc(referenciaUsuario);
+
     console.log("DOCUMENTO DO USUÁRIO EXISTE:", documento.exists());
 
     const dadosUsuario = {
@@ -33,7 +31,9 @@ export async function registrarUsuario(usuario) {
     };
 
     if (!documento.exists()) {
-console.count("GRAVAÇÃO AUTOMÁTICA DO USUÁRIO");
+
+        console.count("CRIAÇÃO DO USUÁRIO");
+
         await setDoc(referenciaUsuario, {
             ...dadosUsuario,
             criadoEm: serverTimestamp()
@@ -49,10 +49,11 @@ console.count("GRAVAÇÃO AUTOMÁTICA DO USUÁRIO");
 
     if (nomeMudou || emailMudou) {
 
+        console.count("ATUALIZAÇÃO DO USUÁRIO");
+
         await setDoc(referenciaUsuario, dadosUsuario, {
             merge: true
         });
 
     }
-
 }
