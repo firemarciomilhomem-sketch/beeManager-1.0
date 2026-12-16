@@ -23,6 +23,7 @@ export async function registrarUsuario(usuario) {
     );
 
     const documento = await getDoc(referenciaUsuario);
+    console.log("DOCUMENTO DO USUÁRIO EXISTE:", documento.exists());
 
     const dadosUsuario = {
         nome: usuario.displayName || "",
