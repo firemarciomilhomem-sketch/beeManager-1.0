@@ -8,7 +8,6 @@ import {
 
 import { db } from "./firebase.js";
 
-
 // ============================
 // REGISTRAR USUÁRIO NO FIRESTORE
 // ============================
@@ -30,21 +29,25 @@ export async function registrarUsuario(usuario) {
         email: usuario.email || ""
     };
 
-    if (documento.exists()) {
-
-        // ATUALIZAR DADOS SEM ALTERAR A DATA DE CRIAÇÃO
-
-        await setDoc(referenciaUsuario, dadosUsuario, {
-            merge: true
-        });
-
-    } else {
-
-        // CRIAR NOVO USUÁRIO
+    if (!documento.exists()) {
 
         await setDoc(referenciaUsuario, {
             ...dadosUsuario,
             criadoEm: serverTimestamp()
+        });
+
+        return;
+    }
+
+    const dadosAtuais = documento.data();
+
+    const nomeMudou = dadosAtuais.nome !== dadosUsuario.nome;
+    const emailMudou = dadosAtuais.email !== dadosUsuario.email;
+
+    if (nomeMudou || emailMudou) {
+
+        await setDoc(referenciaUsuario, dadosUsuario, {
+            merge: true
         });
 
     }
