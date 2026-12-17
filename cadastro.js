@@ -4,7 +4,13 @@ import {
     updateProfile
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
-import { auth } from "./firebase.js";
+import {
+    doc,
+    setDoc,
+    serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+import { auth, db } from "./firebase.js";
 
 const formCadastro = document.getElementById("formCadastro");
 const mensagem = document.getElementById("mensagemCadastro");
@@ -43,6 +49,13 @@ formCadastro.addEventListener("submit", async (event) => {
 
         await updateProfile(resultado.user, {
             displayName: nome
+        });
+
+        // Criar documento do usuário no Firestore
+        await setDoc(doc(db, "usuarios", resultado.user.uid), {
+            nome: nome,
+            email: email,
+            criadoEm: serverTimestamp()
         });
 
         mostrarMensagem(

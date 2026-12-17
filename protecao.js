@@ -5,7 +5,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
 import { auth } from "./firebase.js";
-import { registrarUsuario } from "./usuario.js";
+
 
 const CHAVE_UID = "beeManager_uid";
 
@@ -22,18 +22,7 @@ onAuthStateChanged(auth, (usuario) => {
   // Guardar somente o UID da última conta autenticada
   localStorage.setItem(CHAVE_UID, usuario.uid);
 
-  // Registrar usuário em segundo plano
-  console.time("Registro do usuário");
-
-  registrarUsuario(usuario)
-    .then(() => {
-      console.timeEnd("Registro do usuário");
-      console.log("Usuário sincronizado com o Firestore.");
-    })
-    .catch((erro) => {
-      console.timeEnd("Registro do usuário");
-      console.error("Erro ao registrar usuário:", erro);
-    });
+  
 
   // Exibir nome
   const mensagemUsuario = document.getElementById("mensagemUsuario");
