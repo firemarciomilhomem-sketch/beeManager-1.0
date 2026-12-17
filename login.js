@@ -2,6 +2,7 @@ import {
   signInWithEmailAndPassword,
   signInWithPopup,
   browserPopupRedirectResolver,
+  sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
 import { auth, googleProvider } from "./firebase.js";
@@ -9,6 +10,7 @@ import { auth, googleProvider } from "./firebase.js";
 const formLogin = document.getElementById("formLogin");
 const mensagem = document.getElementById("mensagemLogin");
 const btnGoogle = document.getElementById("btnGoogle");
+const linkRecuperarSenha = document.getElementById("linkRecuperarSenha");
 
 function mostrarMensagem(texto, tipo) {
   mensagem.textContent = texto;
@@ -62,4 +64,37 @@ btnGoogle.addEventListener("click", async () => {
 
     mostrarMensagem(`Erro: ${erro.code} - ${erro.message}`, "erro");
   }
+});
+// RECUPERAÇÃO DE SENHA
+
+linkRecuperarSenha.addEventListener("click", async (event) => {
+    event.preventDefault();
+
+    const email = document.getElementById("email").value.trim();
+
+    if (!email) {
+        mostrarMensagem("Digite seu e-mail para recuperar a senha.", "erro");
+        return;
+    }
+
+    try {
+        await sendPasswordResetEmail(auth, email);
+
+        mostrarMensagem(
+            "Se o endereço estiver cadastrado, você receberá um e-mail com as instruções para redefinir sua senha.",
+            "sucesso"
+        );
+
+    } catch (erro) {
+        console.error("Erro ao recuperar senha:", erro);
+
+        if (erro.code === "auth/invalid-email") {
+            mostrarMensagem("Digite um e-mail válido.", "erro");
+        } else {
+            mostrarMensagem(
+                "Não foi possível enviar o e-mail. Tente novamente.",
+                "erro"
+            );
+        }
+    }
 });

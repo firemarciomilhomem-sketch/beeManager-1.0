@@ -1829,3 +1829,18 @@ select{
     background: #795548;
 }
 
+.recuperar-senha {
+    text-align: right;
+    margin-top: 10px;
+    margin-bottom: 10px;
+}
+
+.recuperar-senha a {
+    color: #8d6417;
+    font-size: 14px;
+    text-decoration: none;
+}
+
+.recuperar-senha a:hover {
+    text-decoration: underline;
+}
